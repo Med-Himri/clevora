@@ -12,6 +12,7 @@ export const LIMITS = {
   signupIp: [8, 60 * 60],
   invite: [40, 60 * 60],
   assistant: [20, 60],
+  gps: [30, 60],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type LimitName = keyof typeof LIMITS;

@@ -10,9 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { requireAgency } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
-import { normalizeGpsUrl } from "@/lib/gps";
+import { normalizeGpsUrl } from "@/lib/gps/url";
 import { formatPhone } from "@/lib/phone";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { GpsLive } from "./components/gps-live";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav");
@@ -29,7 +31,7 @@ export default async function GpsPage() {
   const isAdmin = agency.role === "admin";
   const t = await getTranslations("gps");
   const supabase = await createClient();
-  const [{ data: a }, { data: out }] = await Promise.all([
+  const [{ data: a }, { data: out }, { data: api }] = await Promise.all([
     supabase.from("agencies").select("gps_name, gps_url").eq("id", agency.id).single(),
     supabase
       .from("reservations")
@@ -37,6 +39,8 @@ export default async function GpsPage() {
       .eq("agency_id", agency.id)
       .eq("status", "on_rental")
       .order("end_at"),
+    // Is the API connected? (the settings row itself is admins-only; only its existence is read here)
+    createAdminClient().from("gps_integrations").select("agency_id").eq("agency_id", agency.id).maybeSingle(),
   ]);
   const name = a?.gps_name || "GPS";
   // Re-checked here too: only a plain http(s) address is ever turned into a link
@@ -112,7 +116,7 @@ export default async function GpsPage() {
           </div>
           <p className="border-t bg-muted/40 px-5 py-3 text-sm text-muted-foreground">{t("openHint")}</p>
         </section>
-      ) : (
+      ) : api ? null : (
         <div className="mb-6">
           <EmptyState
             icon={MapPinnedIcon}
@@ -131,6 +135,11 @@ export default async function GpsPage() {
           />
         </div>
       )}
+
+      {/* The live map, when the GPS platform's API is connected (Paramètres → GPS) */}
+      <div className="mb-8">
+        <GpsLive isAdmin={isAdmin} />
+      </div>
 
       <section aria-labelledby="gps-out">
         <h2 id="gps-out" className="mb-1 text-xl font-bold">

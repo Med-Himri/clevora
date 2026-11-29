@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeGpsUrl } from "./gps";
+import { normalizeGpsUrl } from "./url";
 
 describe("normalizeGpsUrl", () => {
   it("accepts an IP address with a port (http)", () => {

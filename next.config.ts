@@ -33,7 +33,7 @@ const csp = [
   // 'wasm-unsafe-eval': the ID scan (Tesseract) compiles WebAssembly; it does not allow eval().
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabaseUrl.origin}`,
+  `img-src 'self' data: blob: ${supabaseUrl.origin} https://tile.openstreetmap.org`, // GPS map tiles
   // Inspection videos: private Supabase links, and blob: while a gallery video is made smaller
   `media-src 'self' blob: ${supabaseUrl.origin}`,
   "font-src 'self' data:",

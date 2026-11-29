@@ -61,7 +61,7 @@ as $$
          ('subscription_payments','agency_id'), ('booking_requests','agency_id'),
          ('oil_changes','agency_id'), ('vehicle_finance','agency_id'),
          ('inspections','agency_id'), ('inspection_photos','agency_id'), ('inspection_damages','agency_id'),
-         ('blacklist','agency_id')
+         ('blacklist','agency_id'), ('gps_integrations','agency_id')
 $$;
 
 -- Act as a logged-in user (like PostgREST does with the JWT)
@@ -199,6 +199,9 @@ begin
     when 'blacklist' then
       insert into public.blacklist (agency_id, id_type, id_number, full_name, reason)
       values (p_agency, 'cin', 'PIRATE' || x, 'Pirate', 'other');
+    when 'gps_integrations' then
+      insert into public.gps_integrations (agency_id, provider, api_url)
+      values (p_agency, 'traccar', 'https://pirate.example.com');
     else
       raise exception 'unknown table %', p_table;
   end case;
@@ -220,7 +223,7 @@ declare
 begin
   for t in select * from tests.tenant_tables() loop
     execute format(
-      'select md5(coalesce(string_agg(to_jsonb(x)::text, %L order by x.id), %L)) from public.%I x where %I = $1',
+      'select md5(coalesce(string_agg(to_jsonb(x)::text, %L order by to_jsonb(x)::text), %L)) from public.%I x where %I = $1',
       '|', '-', t.name, t.col) into h using p_agency;
     acc := acc || t.name || ':' || h || ';';
   end loop;
@@ -306,6 +309,9 @@ begin
 
     insert into public.blacklist (id, agency_id, id_type, id_number, full_name, reason)
     values (tests.id(x || '_blacklist'), v_agency, 'cin', 'BL' || x || '9999', 'Interdit ' || x, 'unpaid');
+
+    insert into public.gps_integrations (agency_id, provider, api_url)
+    values (v_agency, 'traccar', 'https://gps-' || x || '.example.com');
 
     insert into public.ai_chunks (id, agency_id, document_id, content, embedding)
     values (tests.id(x || '_chunk'), v_agency, tests.id(x || '_doc'), 'Caution de l''agence ' || x,

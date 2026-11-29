@@ -153,7 +153,7 @@ the deployment in Vercel (step 5).
    | `NEXT_PUBLIC_SUPPORT_WHATSAPP`, `NEXT_PUBLIC_CNDP_NUMBER` | yes | — |
    | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | yes | DSN only |
 
-   Never set `AI_PROVIDER`, `PARCOLIA_DEV_UI` or `RATE_LIMIT_EXEMPT_IPS` on Vercel (tests only).
+   Never set `AI_PROVIDER`, `PARCOLIA_DEV_UI`, `RATE_LIMIT_EXEMPT_IPS` or `GPS_ALLOW_PRIVATE` on Vercel (tests only; the last one is also ignored when `VERCEL=1`).
 3. Settings → Domains: add `app.parcolia.ma` (option B) and/or `parcolia.ma` and `www.parcolia.ma`;
    create the DNS records Vercel shows (`CNAME` for `app`/`www`, `A` for the apex).
 4. Settings → Git: production branch `main`. Pull requests get preview URLs automatically.

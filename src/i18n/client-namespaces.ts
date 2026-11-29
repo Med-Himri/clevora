@@ -17,6 +17,7 @@ export const CLIENT_NAMESPACES = [
   "contracts",
   "errors",
   "fleet",
+  "gps",
   "inspection",
   "insurance",
   "nav",

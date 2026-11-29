@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeGpsUrl } from "@/lib/gps";
+import { normalizeGpsUrl } from "@/lib/gps/url";
 import { brandColorField, optionalPhoneField } from "@/lib/validation/common";
 
 const optionalText = (max: number) =>

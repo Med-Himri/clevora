@@ -666,7 +666,9 @@
       "oilNextKm": "Next oil change (km)",
       "oilHint": "Type the mileage your mechanic gave you: Parcolia never assumes an interval.",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "gpsDevice": "GPS box number (optional)",
+      "gpsDeviceHint": "The IMEI or the box's name on your GPS platform. Empty: Parcolia finds it by the plate."
     },
     "maintenance": {
       "title": "Put in maintenance",
@@ -2363,7 +2365,71 @@
     "client": "Client",
     "back": "Due back",
     "late": "Late",
-    "onRental": "On rental"
+    "onRental": "On rental",
+    "api": {
+      "title": "API connection: car positions inside Parcolia",
+      "hint": "With your GPS platform's API, the map of your cars shows right in the GPS section, updated every minute.",
+      "provider": "Platform system",
+      "providerRequired": "Choose the system.",
+      "whichProvider": "Ask your GPS provider which system your platform is built on (GPS Master often runs on one of these).",
+      "providers": {
+        "traccar": "Traccar",
+        "gpswox": "GPSWox",
+        "wialon": "Wialon"
+      },
+      "providersHint": {
+        "traccar": "Key (token) or user account",
+        "gpswox": "“user_api_hash” key",
+        "wialon": "Wialon token"
+      },
+      "url": "API address",
+      "urlHint": "Given by your provider: a name (gpsmaster.ma) or an IP address with its port (41.92.3.4:8082).",
+      "httpWarning": "This address is not encrypted (http). Ask your provider for an https address if there is one: the key would travel in clear.",
+      "username": "User (optional)",
+      "usernameHint": "Only if your provider gave you an account (email + password) instead of a key.",
+      "key": "API key",
+      "password": "Password",
+      "keyHint": "Paste the key from your provider. It is encrypted and never shown again.",
+      "keyKept": "A key is already saved: leave empty to keep it, or paste a new one to replace it.",
+      "keySaved": "Key saved and encrypted",
+      "save": "Save and test",
+      "test": "Test the connection",
+      "remove": "Remove the connection",
+      "removeTitle": "Remove the GPS connection?",
+      "removeBody": "The map will no longer show and the key will be erased. The “Open” link stays.",
+      "testOk": "Connected: {boxes, plural, one {# box found} other {# boxes found}}, {matched, plural, =0 {none linked to your cars} one {# linked to a car} other {# linked to your cars}}.",
+      "unmatched": "Boxes without a car: {names}. Type their number (IMEI) on the car's page → “GPS box number”, or put the plate in their name on the GPS platform.",
+      "errors": {
+        "notConfigured": "The GPS connection is not set up yet.",
+        "noKey": "The API key is missing.",
+        "badAddress": "Address refused: use the platform's public address (not a local network one) and check it.",
+        "unreachable": "The GPS platform does not answer. Check the address and port, or try again later.",
+        "denied": "The platform refuses the key or account. Check them with your provider.",
+        "badAnswer": "The platform's answer is not the expected one. Check the chosen system (Traccar, GPSWox or Wialon) and the API address."
+      }
+    },
+    "live": {
+      "title": "Where my cars are",
+      "updated": "Updated at {time}",
+      "refresh": "Refresh",
+      "mapLabel": "Map of the cars",
+      "states": {
+        "moving": "Moving",
+        "stopped": "Stopped",
+        "noSignal": "No signal"
+      },
+      "movingAt": "Moving · {speed} km/h",
+      "lastSignal": "Last signal: {date}",
+      "never": "Never received",
+      "withClient": "With {name}",
+      "showOnMap": "Show {car} on the map",
+      "openMaps": "Open {car} in Google Maps",
+      "noCars": "No car linked to a GPS box yet.",
+      "unmatched": "{count, plural, one {# GPS box is not linked to a car} other {# GPS boxes are not linked to a car}}: see Settings → GPS → Test the connection.",
+      "notConnected": "To see your cars on the map here, connect your GPS platform's API.",
+      "connect": "Connect the API",
+      "checkSettings": "Check Settings → GPS"
+    }
   },
   "logbook": {
     "title": "Logbook",
