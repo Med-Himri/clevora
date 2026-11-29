@@ -6,22 +6,25 @@ import type { ReservationInput } from "../schema";
 /**
  * Brouillon de réservation: what was typed in the wizard is kept on this device
  * (localStorage) so a lost connection, a call or a closed tab loses nothing.
- * Only for NEW reservations, one draft per agency, forgotten after 3 days or
+ * Only for NEW reservations, one draft per agency, forgotten after 24 hours (it can
+ * hold a client's ID details), at logout, or
  * as soon as the reservation is saved.
  */
 export type Draft = { values: ReservationInput; step: number; savedAt: number };
 
-const MAX_AGE = 3 * 24 * 3600 * 1000;
+const MAX_AGE = 24 * 3600 * 1000;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
-/** The stored draft, or null when there is none or it is older than 3 days. */
+/** The stored draft, or null when there is none or it is older than 24 hours (then it is erased). */
 function read(key: string): string | null {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
     const { savedAt } = JSON.parse(raw) as Draft;
-    return Date.now() - savedAt < MAX_AGE ? raw : null;
+    if (Date.now() - savedAt < MAX_AGE) return raw;
+    window.localStorage.removeItem(key); // too old: erase it from the device
+    return null;
   } catch {
     return null;
   }

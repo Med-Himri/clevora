@@ -1,4 +1,4 @@
-import { CalendarPlusIcon, PencilIcon, TriangleAlertIcon } from "lucide-react";
+import { CalendarPlusIcon, PencilIcon, ShieldBanIcon, TriangleAlertIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Ltr } from "@/components/app/ltr";
@@ -12,6 +12,8 @@ import { dayKey, formatDate, formatMoney } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { ReservationTable } from "../../reservations/components/reservation-table";
+import { BlacklistSheet } from "../../blacklist/components/blacklist-sheet";
+import { normalizeIdNumber, type BlacklistReason } from "../../blacklist/schema";
 import { DeleteClient } from "../components/delete-client";
 import { listClientReservations } from "../queries";
 import { getClient } from "./client-data";
@@ -29,6 +31,14 @@ export default async function ClientPage({ params }: PageProps<"/[locale]/client
   const td = await getTranslations("reservations.driver");
   const supabase = await createClient();
   const [{ client: c }, rentals] = await Promise.all([getClient(supabase, agency.id, id), listClientReservations(supabase, agency.id, id)]);
+  const tb = await getTranslations("blacklist");
+  // Liste noire: matched on the CIN / passport number
+  const { data: listed } = await supabase
+    .from("blacklist")
+    .select("reason")
+    .eq("agency_id", agency.id)
+    .eq("id_number_norm", normalizeIdNumber(c.id_number))
+    .maybeSingle();
   const owed = rentals.filter((r) => r.status !== "cancelled" && r.status !== "reserved").reduce((s, r) => s + Math.max(0, r.balance), 0);
   const today = dayKey(new Date());
   const lines: Array<[string, React.ReactNode]> = [
@@ -52,7 +62,7 @@ export default async function ClientPage({ params }: PageProps<"/[locale]/client
         subtitle={t("since", { date: formatDate(c.created_at), count: rentals.filter((r) => r.status !== "cancelled").length })}
         action={
           <div className="flex flex-wrap gap-2">
-            {!c.anonymized_at ? (
+            {!c.anonymized_at && !listed ? (
               <Button size="lg" asChild>
                 <Link href={`/reservations/new?client=${c.id}`}>
                   <CalendarPlusIcon aria-hidden />
@@ -66,10 +76,27 @@ export default async function ClientPage({ params }: PageProps<"/[locale]/client
                 {t("edit")}
               </Link>
             </Button>
+            {!listed && !c.anonymized_at ? (
+              <BlacklistSheet
+                variant="danger-outline"
+                prefill={{ id_type: c.id_type as "cin" | "passport", id_number: c.id_number, full_name: c.full_name, phone: c.phone ?? "", client_id: c.id }}
+              />
+            ) : null}
             {agency.role === "admin" && rentals.length === 0 ? <DeleteClient id={c.id} name={c.full_name} /> : null}
           </div>
         }
       />
+      {listed ? (
+        <Alert variant="danger" className="mb-4" data-testid="client-blacklisted">
+          <ShieldBanIcon aria-hidden />
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold">{tb("clientBanner", { reason: tb(`reasons.${listed.reason as BlacklistReason}`) })}</span>
+            <Link href="/blacklist" className="text-sm font-semibold underline underline-offset-2">
+              {tb("title")}
+            </Link>
+          </span>
+        </Alert>
+      ) : null}
       {c.id_expires_on && c.id_expires_on < today ? (
         <Alert variant="warning" className="mb-4">
           <TriangleAlertIcon aria-hidden />

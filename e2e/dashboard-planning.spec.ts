@@ -45,9 +45,13 @@ test("planning: bookings on the week grid at every size; an empty cell starts a 
     await page.getByRole("link", { name: "Semaine suivante" }).click();
     await page.waitForURL(/week=/);
     const week = new URL(page.url()).searchParams.get("week")!;
-    await page.getByRole("link", { name: `Réserver Renault Clio ${plate} le ${week}` }).filter({ visible: true }).click();
+    // Wednesday of next week (on a Sunday, the booking above runs into Monday)
+    const day = new Date(`${week}T12:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7) + 2);
+    const wednesday = day.toISOString().slice(0, 10);
+    await page.getByRole("link", { name: `Réserver Renault Clio ${plate} le ${wednesday}` }).filter({ visible: true }).click();
     await page.waitForURL(/\/reservations\/new\?vehicle=/);
     await expect(page.getByTestId("available-cars").getByRole("radio", { name: /Renault Clio/ })).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByLabel("Date de départ")).toHaveValue(week);
+    await expect(page.getByLabel("Date de départ")).toHaveValue(wednesday);
   }
 });

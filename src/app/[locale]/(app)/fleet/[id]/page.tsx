@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { ArrowLeftIcon, CalendarCheckIcon, DropletIcon, ShieldCheckIcon, WalletIcon, WrenchIcon } from "lucide-react";
+import { ArrowLeftIcon, BookOpenTextIcon, CalendarCheckIcon, DropletIcon, ShieldCheckIcon, WalletIcon, WrenchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -34,6 +34,7 @@ export default async function VehicleDetailPage({ params }: PageProps<"/[locale]
   const { agency } = await requireAgency();
   const isAdmin = agency.role === "admin";
   const t = await getTranslations("fleet");
+  const tl = await getTranslations("logbook");
   const supabase = await createClient();
   const data = await getVehicle(supabase, agency.id, id, isAdmin);
   if (!data) notFound();
@@ -85,8 +86,15 @@ export default async function VehicleDetailPage({ params }: PageProps<"/[locale]
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <VehicleStatusBadge status={computed} />
+        {/* Everything that happened to this car since it was bought */}
+        <Button variant="outline" size="lg" asChild className="max-sm:w-full">
+          <Link href={`/fleet/${v.id}/logbook`} data-testid="open-logbook">
+            <BookOpenTextIcon aria-hidden />
+            {tl("open")}
+          </Link>
+        </Button>
       </div>
 
       {isAdmin ? (

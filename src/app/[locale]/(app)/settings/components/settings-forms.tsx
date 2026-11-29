@@ -25,6 +25,7 @@ import {
   alertSettingsSchema,
   assistantSettingsSchema,
   contractSettingsSchema,
+  gpsSettingsSchema,
   inspectionSettingsSchema,
   legalSettingsSchema,
   type SettingsInput,
@@ -361,6 +362,40 @@ export function InspectionForm({ values }: { values: SettingsInput<"inspection">
           />
         </div>
       ) : null}
+    </SectionForm>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// GPS: the agency's tracking platform, opened from the GPS section
+// ---------------------------------------------------------------------------
+export function GpsForm({ values }: { values: SettingsInput<"gps"> }) {
+  const t = useTranslations("settings.gps");
+  const tv = useTranslations("validation");
+  const form = useForm<z.input<typeof gpsSettingsSchema>, unknown, z.output<typeof gpsSettingsSchema>>({ resolver: zodResolver(gpsSettingsSchema), defaultValues: values });
+  const f = form as unknown as UseFormReturn<FieldValues>;
+  const e = (name: string) => {
+    const m = err(f, name);
+    return m ? tv(m) : undefined;
+  };
+  return (
+    <SectionForm section="gps" form={form}>
+      <Field id="s-gps-name" label={t("name")} hint={t("nameHint")} error={e("gps_name")}>
+        <Input placeholder="GPS Master" {...fieldAria("s-gps-name", e("gps_name"), true)} {...form.register("gps_name")} />
+      </Field>
+      <Field id="s-gps-url" label={t("url")} hint={t("urlHint")} error={e("gps_url")}>
+        <Input
+          dir="ltr"
+          inputMode="url"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="http://41.92.3.4:8080"
+          {...fieldAria("s-gps-url", e("gps_url"), true)}
+          {...form.register("gps_url")}
+        />
+      </Field>
+      <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">{t("privacy")}</p>
     </SectionForm>
   );
 }

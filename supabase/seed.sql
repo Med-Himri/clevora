@@ -372,7 +372,8 @@ begin
       (v_month + 9,                 'publicite', null,                       900 + m * 100,
          'Campagne Facebook ' || to_char(v_month, 'MM/YYYY'),               null),
       (v_month + 15,                'vidange',   v_vehicle[1 + (m * 2) % 12],450,            null,       'Vidange + filtres'),
-      (v_month + 17,                'autre',     null,                       250,            null,       'Fournitures bureau')
+      (v_month + 17,                'autre',     null,                       250,            null,       'Fournitures bureau'),
+      (v_month + 8,                 'adblue',    v_vehicle[5],               120,            null,       'AdBlue 10 L')
     ) as t(d, cat, veh, amt, camp, note)
     where d <= v_today;
 
@@ -385,7 +386,13 @@ begin
   insert into public.charges (agency_id, date, category, vehicle_id, amount, note, created_by)
   values (c_agency, v_today - 95, 'assurance', v_vehicle[3], 4500, 'Assurance annuelle', c_admin),
          (c_agency, v_today - 60, 'visite',    v_vehicle[6], 300,  'Visite technique',   c_admin),
+         (c_agency, v_today - 40, 'taxe',      v_vehicle[6], 700,  'Vignette (TSAV)',    c_admin),
          (c_agency, v_today - 3,  'reparation', v_vehicle[10], 2500, 'Embrayage (acompte garage)', c_admin);
+
+  -- Liste noire: someone the agency will not rent to again
+  insert into public.blacklist (agency_id, id_type, id_number, full_name, phone, reason, incident_on, details, created_by)
+  values (c_agency, 'cin', 'BK999001', 'Rachid Mansouri', '+212600000990', 'accident', v_today - 75,
+          'Accident sur l''autoroute, voiture rendue avec l''avant détruit, refus de payer la franchise.', c_admin);
 
   -- Assistant IA: the agency's rental terms, searchable by the assistant
   insert into public.ai_documents (agency_id, title, source, created_by)

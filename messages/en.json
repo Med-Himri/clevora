@@ -10,7 +10,8 @@
     "cancel": "Cancel",
     "yes": "Yes",
     "no": "No",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "loading": "Loading…"
   },
   "notFound": {
     "title": "Page not found",
@@ -63,7 +64,8 @@
     "mfaCode": "Type the 6 digits of the code.",
     "mfaWrong": "Wrong or expired code. Type the new code shown.",
     "oilItems": "Pick at least one changed part.",
-    "clientExists": "This number is already saved for another client."
+    "clientExists": "This number is already saved for another client.",
+    "gpsUrl": "Invalid address. Example: http://41.92.3.4:8080 or gpsmaster.ma (no login or password)."
   },
   "errors": {
     "invalidCredentials": "Wrong email or password. Check and try again.",
@@ -116,7 +118,9 @@
     "inspectionOff": "Inspection is not turned on in Settings.",
     "videoMissing": "Film the car first.",
     "damageOverFranchise": "The damage fee cannot be more than the franchise of the contract.",
-    "refundTooHigh": "The deposit given back is more than what is left after the damage fee."
+    "refundTooHigh": "The deposit given back is more than what is left after the damage fee.",
+    "alreadyBlacklisted": "This person is already on the blacklist.",
+    "clientBlacklisted": "This client is on the blacklist: the reservation is refused. An admin can remove them from the blacklist."
   },
   "notices": {
     "passwordUpdated": "Password changed.",
@@ -540,7 +544,9 @@
     "activity": "Activity log",
     "balances": "Balances due",
     "clients": "Clients",
-    "inspections": "Inspection"
+    "inspections": "Inspection",
+    "blacklist": "Blacklist",
+    "gps": "GPS"
   },
   "urgency": {
     "late": "Late",
@@ -615,11 +621,13 @@
     },
     "chargeCategories": {
       "carburant": "Fuel",
+      "adblue": "AdBlue",
       "lavage": "Washing",
       "vidange": "Oil change",
       "reparation": "Repair",
       "assurance": "Insurance",
-      "visite": "Inspection / road tax",
+      "visite": "Technical inspection",
+      "taxe": "Tax / road tax",
       "publicite": "Advertising / campaign",
       "salaires": "Salaries",
       "loyer": "Rent",
@@ -1506,7 +1514,8 @@
       "assistant": "AI assistant",
       "display": "Display",
       "data": "Data",
-      "inspection": "Inspection"
+      "inspection": "Inspection",
+      "gps": "GPS"
     },
     "descriptions": {
       "agency": "Name, logo, colour and contact details: shown in the app and on contracts.",
@@ -1516,7 +1525,8 @@
       "assistant": "Allow the AI assistant in your agency or not.",
       "display": "Language and theme, for you only.",
       "data": "Download all your data or delete the agency.",
-      "inspection": "Photograph or film the cars at departure and return, to compare damages."
+      "inspection": "Photograph or film the cars at departure and return, to compare damages.",
+      "gps": "Your GPS tracking platform (GPS Master or other), opened from the GPS section."
     },
     "agency": {
       "name": "Agency name",
@@ -1590,6 +1600,13 @@
       "photosHint": "8 photos (4 sides required). The AI can compare departure and return.",
       "video": "Video",
       "videoHint": "One video around the car (about 1 min). You compare the 2 videos yourself."
+    },
+    "gps": {
+      "name": "Platform name",
+      "nameHint": "What the team sees on the button, e.g. “GPS Master”.",
+      "url": "GPS platform address",
+      "urlHint": "The address you type in the browser: a name (gpsmaster.ma) or an IP address with the port (41.92.3.4:8080).",
+      "privacy": "Never put a password here: everyone logs in to the GPS platform with their own login."
     }
   },
   "platform": {
@@ -1952,7 +1969,10 @@
       "assistant_question": "asked the assistant a question",
       "client_anonymized": "anonymized a client",
       "clients_retention": "anonymized old clients",
-      "client_exported": "exported a client's data"
+      "client_exported": "exported a client's data",
+      "blacklist_created": "put {what} on the blacklist",
+      "blacklist_updated": "edited {what} in the blacklist",
+      "blacklist_deleted": "removed {what} from the blacklist"
     },
     "fields": {
       "status": "status",
@@ -2049,7 +2069,7 @@
     "button": "Scan the ID",
     "title": "Scan an ID card or passport",
     "howTo": "Photograph the BACK of the ID card (new model) or the passport photo page, flat and well lit: the lines with <<< must be sharp.",
-    "privacy": "The photo is read on this device; it is neither sent nor kept.",
+    "privacy": "The photo is read on this phone and then wiped: it is never sent or saved. Only the name, number and dates are copied into the form.",
     "photo": "Take a photo",
     "choose": "Choose an image",
     "loading": "Preparing the reader (once)…",
@@ -2065,7 +2085,8 @@
     "expires": "Valid until",
     "again": "Retake",
     "use": "Use these details",
-    "close": "Close"
+    "close": "Close",
+    "invalidPhoto": "This file is not a valid photo. Take a photo (JPG, PNG or HEIC, 20 MB at most)."
   },
   "clients": {
     "title": "Clients",
@@ -2288,5 +2309,117 @@
     "knownNone": "No known damage.",
     "knownEmpty": "No finished inspection for this car yet.",
     "knownOpen": "See the inspection"
+  },
+  "blacklist": {
+    "title": "Blacklist",
+    "subtitle": "People the agency no longer rents to. They are flagged as soon as their ID is typed or scanned in a reservation.",
+    "add": "Add to blacklist",
+    "addTitle": "Add to blacklist",
+    "addHint": "This person will not be able to rent from you any more. Only an admin can remove them.",
+    "save": "Put on the blacklist",
+    "person": "Person",
+    "reason": "Reason",
+    "date": "Date",
+    "details": "What happened",
+    "detailsPlaceholder": "E.g. accident on 12/10, car returned with a broken bumper, refused to pay.",
+    "incidentOn": "Date of the problem (optional)",
+    "reasonRequired": "Choose the reason.",
+    "reasons": {
+      "accident": "Accident",
+      "damage": "Damage",
+      "unpaid": "Unpaid",
+      "theft": "Theft / fraud",
+      "behavior": "Behaviour",
+      "other": "Other"
+    },
+    "search": "Name, ID, passport or phone",
+    "empty": "Nobody on the blacklist",
+    "emptyBody": "If a client caused an accident or damage, or did not pay, add them here: they will be flagged at their next reservation.",
+    "noResult": "Nobody matches this search",
+    "count": "{count, plural, one {# person} other {# people}}",
+    "remove": "Remove from the list",
+    "removeTitle": "Remove {name} from the blacklist?",
+    "removeBody": "This person will be able to rent a car again.",
+    "openClient": "Open the client",
+    "alertTitle": "Warning: {name} is on the blacklist",
+    "alertReason": "Reason: {reason}",
+    "alertSince": "Since {date}",
+    "alertBlock": "The reservation will be refused. An admin can remove them from the blacklist if needed.",
+    "clientBanner": "This client is on the blacklist ({reason}). They can no longer rent."
+  },
+  "gps": {
+    "title": "GPS",
+    "subtitle": "Open your GPS platform in one tap and see who has each car.",
+    "open": "Open {name}",
+    "openHint": "Opens in a new tab: log in with your usual GPS login (Parcolia never keeps it). On a phone with the GPS app installed, you can also open the app directly.",
+    "notSet": "GPS is not linked yet",
+    "notSetAdmin": "Enter the address of your GPS platform (for example http://41.92.3.4:8080) in Settings → GPS.",
+    "notSetStaff": "Ask an admin to enter the GPS platform address in Settings.",
+    "setUp": "Link the GPS",
+    "outTitle": "{count, plural, =0 {No car out} one {# car out now} other {# cars out now}}",
+    "outHint": "The cars on rental and who has them: handy to find them on the GPS map.",
+    "noneOut": "All cars are at the agency.",
+    "car": "Car",
+    "client": "Client",
+    "back": "Due back",
+    "late": "Late",
+    "onRental": "On rental"
+  },
+  "logbook": {
+    "title": "Logbook",
+    "export": "Excel",
+    "date": "Date",
+    "type": "Type",
+    "what": "What",
+    "details": "Details",
+    "amount": "Amount (MAD)",
+    "filter": "Show",
+    "groups": {
+      "all": "All",
+      "rentals": "Rentals",
+      "upkeep": "Upkeep",
+      "papers": "Papers",
+      "money": "Money"
+    },
+    "tiles": {
+      "rentals": "Rentals",
+      "km": "Km on rental",
+      "kmNow": "Odometer: {km}",
+      "oil": "Oil changes",
+      "maintenance": "Time off the road",
+      "revenue": "Income",
+      "charges": "Expenses"
+    },
+    "empty": "Nothing to show here yet.",
+    "coming": "Coming",
+    "purchase": "Car bought",
+    "purchaseCash": "Paid in cash",
+    "purchaseCredit": "Loan: down payment {down}, {months} payments of {monthly}",
+    "creditEnds": "End of the loan (last payment)",
+    "creditDone": "Loan paid off",
+    "registration": "First registration",
+    "added": "Added to Parcolia",
+    "oil": "Oil change at {km}",
+    "nextOil": "next at {km}",
+    "maintenance": "Off the road",
+    "rental": "Rental",
+    "damageFee": "damage {amount}",
+    "insuranceEnds": "Insurance ends",
+    "insuranceEnded": "Insurance expired",
+    "visitEnds": "Technical inspection ends",
+    "visitEnded": "Technical inspection expired",
+    "kinds": {
+      "purchase": "Purchase",
+      "creditEnd": "Loan",
+      "registration": "Registration",
+      "added": "Added",
+      "oil": "Oil change",
+      "maintenance": "Off the road",
+      "rental": "Rental",
+      "charge": "Expense",
+      "insuranceDue": "Insurance",
+      "visitDue": "Technical inspection"
+    },
+    "open": "Logbook"
   }
 }

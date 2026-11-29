@@ -24,7 +24,7 @@ export function PageHeader({ title, subtitle, action, icon: Icon }: { title: Rea
         </div>
       </div>
       {action ? (
-        <div className="flex flex-wrap gap-2 max-sm:[&>*]:h-11 max-sm:[&>*]:flex-auto max-sm:[&>*]:px-3 max-sm:[&>*]:text-sm" data-testid="page-actions">
+        <div className="flex flex-wrap gap-2 max-sm:[&>:is(a,button)]:h-11 max-sm:[&>:is(a,button)]:flex-auto max-sm:[&>:is(a,button)]:px-3 max-sm:[&>:is(a,button)]:text-sm max-sm:[&>div]:w-full max-sm:[&>div>:is(a,button)]:h-11 max-sm:[&>div>:is(a,button)]:flex-auto max-sm:[&>div>:is(a,button)]:px-3 max-sm:[&>div>:is(a,button)]:text-sm" data-testid="page-actions">
           {action}
         </div>
       ) : null}

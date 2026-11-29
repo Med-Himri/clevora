@@ -10,7 +10,8 @@
     "cancel": "Annuler",
     "yes": "Oui",
     "no": "Non",
-    "clearSearch": "Effacer la recherche"
+    "clearSearch": "Effacer la recherche",
+    "loading": "Chargement…"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -63,7 +64,8 @@
     "mfaCode": "Tapez les 6 chiffres du code.",
     "mfaWrong": "Code incorrect ou expiré. Tapez le nouveau code affiché.",
     "oilItems": "Choisissez au moins une pièce changée.",
-    "clientExists": "Ce numéro est déjà enregistré pour un autre client."
+    "clientExists": "Ce numéro est déjà enregistré pour un autre client.",
+    "gpsUrl": "Adresse non valide. Exemple : http://41.92.3.4:8080 ou gpsmaster.ma (sans identifiant ni mot de passe)."
   },
   "errors": {
     "invalidCredentials": "E-mail ou mot de passe incorrect. Vérifiez et réessayez.",
@@ -116,7 +118,9 @@
     "inspectionOff": "L'inspection n'est pas activée dans Paramètres.",
     "videoMissing": "Filmez d'abord la voiture.",
     "damageOverFranchise": "Les frais de dégâts ne peuvent pas dépasser la franchise du contrat.",
-    "refundTooHigh": "La caution rendue dépasse ce qui reste après les frais de dégâts."
+    "refundTooHigh": "La caution rendue dépasse ce qui reste après les frais de dégâts.",
+    "alreadyBlacklisted": "Cette personne est déjà sur la liste noire.",
+    "clientBlacklisted": "Ce client est sur la liste noire : la réservation est refusée. Un administrateur peut le retirer de la liste noire."
   },
   "notices": {
     "passwordUpdated": "Mot de passe modifié.",
@@ -540,7 +544,9 @@
     "activity": "Journal d'activité",
     "balances": "Restes à payer",
     "clients": "Clients",
-    "inspections": "Inspection"
+    "inspections": "Inspection",
+    "blacklist": "Liste noire",
+    "gps": "GPS"
   },
   "urgency": {
     "late": "En retard",
@@ -615,11 +621,13 @@
     },
     "chargeCategories": {
       "carburant": "Carburant",
+      "adblue": "AdBlue",
       "lavage": "Lavage",
       "vidange": "Vidange",
       "reparation": "Réparation",
       "assurance": "Assurance",
-      "visite": "Visite technique / vignette",
+      "visite": "Visite technique",
+      "taxe": "Taxe / vignette",
       "publicite": "Publicité / campagne",
       "salaires": "Salaires",
       "loyer": "Loyer",
@@ -1506,7 +1514,8 @@
       "assistant": "Assistant IA",
       "display": "Affichage",
       "data": "Données",
-      "inspection": "Inspection"
+      "inspection": "Inspection",
+      "gps": "GPS"
     },
     "descriptions": {
       "agency": "Nom, logo, couleur et coordonnées : affichés dans l'application et sur les contrats.",
@@ -1516,7 +1525,8 @@
       "assistant": "Autoriser ou non l'assistant IA dans votre agence.",
       "display": "Langue et thème, pour vous seulement.",
       "data": "Télécharger toutes vos données ou supprimer l'agence.",
-      "inspection": "Photographier ou filmer les voitures au départ et au retour, pour comparer les dégâts."
+      "inspection": "Photographier ou filmer les voitures au départ et au retour, pour comparer les dégâts.",
+      "gps": "Votre plateforme de suivi GPS (GPS Master ou autre), ouverte depuis la section GPS."
     },
     "agency": {
       "name": "Nom de l'agence",
@@ -1590,6 +1600,13 @@
       "photosHint": "8 photos (4 faces obligatoires). L'IA peut comparer le départ et le retour.",
       "video": "Vidéo",
       "videoHint": "Une vidéo du tour de la voiture (1 min environ). Vous comparez les 2 vidéos vous-même."
+    },
+    "gps": {
+      "name": "Nom de la plateforme",
+      "nameHint": "Ce que l'équipe verra sur le bouton, ex. « GPS Master ».",
+      "url": "Adresse de la plateforme GPS",
+      "urlHint": "L'adresse que vous tapez dans le navigateur : un nom (gpsmaster.ma) ou une adresse IP avec le port (41.92.3.4:8080).",
+      "privacy": "Ne mettez jamais de mot de passe ici : chacun se connecte à la plateforme GPS avec ses propres identifiants."
     }
   },
   "platform": {
@@ -1952,7 +1969,10 @@
       "assistant_question": "a posé une question à l'assistant",
       "client_anonymized": "a anonymisé un client",
       "clients_retention": "a anonymisé les anciens clients",
-      "client_exported": "a exporté les données d'un client"
+      "client_exported": "a exporté les données d'un client",
+      "blacklist_created": "a mis {what} sur la liste noire",
+      "blacklist_updated": "a modifié {what} dans la liste noire",
+      "blacklist_deleted": "a retiré {what} de la liste noire"
     },
     "fields": {
       "status": "statut",
@@ -2049,7 +2069,7 @@
     "button": "Scanner la pièce",
     "title": "Scanner une CIN ou un passeport",
     "howTo": "Photographiez le DOS de la CIN (nouvelle carte) ou la page photo du passeport, à plat et bien éclairé : les lignes avec des <<< doivent être nettes.",
-    "privacy": "La photo est lue sur ce téléphone et n'est ni envoyée ni gardée.",
+    "privacy": "La photo est lue sur ce téléphone puis effacée : elle n'est jamais envoyée ni enregistrée. Seuls le nom, le numéro et les dates sont copiés dans le formulaire.",
     "photo": "Prendre une photo",
     "choose": "Choisir une image",
     "loading": "Préparation du lecteur (une seule fois)…",
@@ -2065,7 +2085,8 @@
     "expires": "Valable jusqu'au",
     "again": "Reprendre",
     "use": "Utiliser ces informations",
-    "close": "Fermer"
+    "close": "Fermer",
+    "invalidPhoto": "Ce fichier n'est pas une photo valide. Prenez une photo (JPG, PNG ou HEIC, 20 Mo au plus)."
   },
   "clients": {
     "title": "Clients",
@@ -2288,5 +2309,117 @@
     "knownNone": "Aucun dégât connu.",
     "knownEmpty": "Pas encore d'inspection terminée pour cette voiture.",
     "knownOpen": "Voir l'inspection"
+  },
+  "blacklist": {
+    "title": "Liste noire",
+    "subtitle": "Les personnes à qui l'agence ne loue plus. Elles sont signalées dès qu'on tape ou scanne leur CIN dans une réservation.",
+    "add": "Ajouter à la liste noire",
+    "addTitle": "Ajouter à la liste noire",
+    "addHint": "Cette personne ne pourra plus louer chez vous. Seul un administrateur peut la retirer.",
+    "save": "Mettre sur la liste noire",
+    "person": "Personne",
+    "reason": "Motif",
+    "date": "Date",
+    "details": "Ce qui s'est passé",
+    "detailsPlaceholder": "Ex. : accident le 12/10, voiture rendue avec le pare-chocs cassé, refus de payer.",
+    "incidentOn": "Date du problème (facultatif)",
+    "reasonRequired": "Choisissez le motif.",
+    "reasons": {
+      "accident": "Accident",
+      "damage": "Dégâts",
+      "unpaid": "Impayé",
+      "theft": "Vol / fraude",
+      "behavior": "Comportement",
+      "other": "Autre"
+    },
+    "search": "Nom, CIN, passeport ou téléphone",
+    "empty": "Personne sur la liste noire",
+    "emptyBody": "Si un client a causé un accident, des dégâts ou n'a pas payé, ajoutez-le ici : il sera signalé à sa prochaine réservation.",
+    "noResult": "Personne ne correspond à cette recherche",
+    "count": "{count, plural, one {# personne} other {# personnes}}",
+    "remove": "Retirer de la liste",
+    "removeTitle": "Retirer {name} de la liste noire ?",
+    "removeBody": "Cette personne pourra de nouveau louer une voiture.",
+    "openClient": "Voir la fiche client",
+    "alertTitle": "Attention : {name} est sur la liste noire",
+    "alertReason": "Motif : {reason}",
+    "alertSince": "Depuis le {date}",
+    "alertBlock": "La réservation sera refusée. Un administrateur peut la retirer de la liste noire si besoin.",
+    "clientBanner": "Ce client est sur la liste noire ({reason}). Il ne peut plus louer."
+  },
+  "gps": {
+    "title": "GPS",
+    "subtitle": "Ouvrez votre plateforme GPS en un clic et voyez qui a chaque voiture.",
+    "open": "Ouvrir {name}",
+    "openHint": "S'ouvre dans un nouvel onglet : connectez-vous avec vos identifiants GPS habituels (Parcolia ne les garde jamais). Sur téléphone, si l'application GPS est installée, vous pouvez aussi l'ouvrir directement.",
+    "notSet": "Le GPS n'est pas encore relié",
+    "notSetAdmin": "Indiquez l'adresse de votre plateforme GPS (par exemple http://41.92.3.4:8080) dans Paramètres → GPS.",
+    "notSetStaff": "Demandez à un administrateur d'indiquer l'adresse de la plateforme GPS dans Paramètres.",
+    "setUp": "Relier le GPS",
+    "outTitle": "{count, plural, =0 {Aucune voiture dehors} one {# voiture dehors maintenant} other {# voitures dehors maintenant}}",
+    "outHint": "Les voitures en location et qui les a : utile pour les retrouver sur la carte GPS.",
+    "noneOut": "Toutes les voitures sont à l'agence.",
+    "car": "Voiture",
+    "client": "Client",
+    "back": "Retour prévu",
+    "late": "En retard",
+    "onRental": "En location"
+  },
+  "logbook": {
+    "title": "Cahier de suivi",
+    "export": "Excel",
+    "date": "Date",
+    "type": "Type",
+    "what": "Quoi",
+    "details": "Détails",
+    "amount": "Montant (MAD)",
+    "filter": "Afficher",
+    "groups": {
+      "all": "Tout",
+      "rentals": "Locations",
+      "upkeep": "Entretien",
+      "papers": "Papiers",
+      "money": "Argent"
+    },
+    "tiles": {
+      "rentals": "Locations",
+      "km": "Km en location",
+      "kmNow": "Compteur : {km}",
+      "oil": "Vidanges",
+      "maintenance": "Immobilisations",
+      "revenue": "Revenus",
+      "charges": "Dépenses"
+    },
+    "empty": "Rien à afficher ici pour le moment.",
+    "coming": "À venir",
+    "purchase": "Achat de la voiture",
+    "purchaseCash": "Payée comptant",
+    "purchaseCredit": "Crédit : apport {down}, {months} mensualités de {monthly}",
+    "creditEnds": "Fin du crédit (dernière mensualité)",
+    "creditDone": "Crédit terminé",
+    "registration": "Mise en circulation",
+    "added": "Ajoutée dans Parcolia",
+    "oil": "Vidange à {km}",
+    "nextOil": "prochaine à {km}",
+    "maintenance": "Immobilisée",
+    "rental": "Location",
+    "damageFee": "dégâts {amount}",
+    "insuranceEnds": "Fin de l'assurance",
+    "insuranceEnded": "Assurance expirée",
+    "visitEnds": "Fin de la visite technique",
+    "visitEnded": "Visite technique expirée",
+    "kinds": {
+      "purchase": "Achat",
+      "creditEnd": "Crédit",
+      "registration": "Mise en circulation",
+      "added": "Ajout",
+      "oil": "Vidange",
+      "maintenance": "Immobilisation",
+      "rental": "Location",
+      "charge": "Dépense",
+      "insuranceDue": "Assurance",
+      "visitDue": "Visite technique"
+    },
+    "open": "Cahier de suivi"
   }
 }

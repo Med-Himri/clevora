@@ -10,6 +10,7 @@ export const CLIENT_NAMESPACES = [
   "assistant",
   "auth",
   "billing",
+  "blacklist",
   "charges",
   "clients",
   "common",

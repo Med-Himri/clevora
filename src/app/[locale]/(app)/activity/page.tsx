@@ -93,6 +93,8 @@ export default async function ActivityPage({ searchParams }: PageProps<"/[locale
     } else if (r.entity === "charge") {
       const amount = get(d, "new", "amount") ?? get(d, "old", "amount");
       what = amount !== undefined ? formatMoney(Number(amount)) : "";
+    } else if (r.entity === "blacklist") {
+      what = String(get(d, "new", "full_name") ?? get(d, "old", "full_name") ?? "");
     } else if (r.entity === "member") {
       const uid = String(get(d, "new", "user_id") ?? get(d, "old", "user_id") ?? "");
       what = people.get(uid) ?? "";

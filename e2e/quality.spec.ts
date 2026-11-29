@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { DEMO, expectNoHorizontalScroll, login } from "./helpers";
 
 const PUBLIC = ["/", "/login", "/signup", "/forgot-password", "/privacy"];
-const APP = ["/dashboard", "/reservations", "/reservations/new", "/contracts", "/planning", "/fleet", "/insurance", "/oil", "/charges", "/statistics", "/assistant", "/team", "/activity", "/settings", "/settings?section=data", "/billing", "/account"];
+const APP = ["/dashboard", "/reservations", "/reservations/new", "/contracts", "/planning", "/fleet", "/insurance", "/oil", "/gps", "/blacklist", "/settings?section=gps", "/charges", "/statistics", "/assistant", "/team", "/activity", "/settings", "/settings?section=data", "/billing", "/account"];
 
 /** Accessibility (WCAG 2.1 AA, serious and critical), page errors (incl. hydration), no sideways scroll. */
 async function check(page: import("@playwright/test").Page, path: string, errors: string[]) {

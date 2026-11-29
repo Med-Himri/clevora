@@ -1,6 +1,6 @@
 "use client";
 
-import { CameraIcon, CheckIcon, ImageIcon, LoaderIcon, ScanLineIcon, TriangleAlertIcon } from "lucide-react";
+import { CameraIcon, CheckIcon, ImageIcon, LoaderIcon, LockIcon, ScanLineIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Ltr } from "@/components/app/ltr";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatDate } from "@/lib/format";
 import { nationalityName, type MrzResult } from "@/lib/ocr/mrz";
+import { checkIdPhoto } from "@/lib/ocr/check-photo";
 import { preloadScanner, scanIdDocument } from "@/lib/ocr/scan";
 
 export type ScannedId = {
@@ -41,7 +42,7 @@ export function ScanIdButton({ onResult, className }: { onResult: (data: Scanned
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ScannedId | null>(null);
-  const [failed, setFailed] = useState<"unreadable" | "error" | null>(null);
+  const [failed, setFailed] = useState<"unreadable" | "error" | "invalidPhoto" | null>(null);
   const [partial, setPartial] = useState(false);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -55,6 +56,14 @@ export function ScanIdButton({ onResult, className }: { onResult: (data: Scanned
   const read = async (file: File | undefined) => {
     if (!file) return;
     reset();
+    // Only a real photo is read (type, size, and the file's first bytes)
+    const check = await checkIdPhoto(file);
+    if (!check.ok) {
+      setFailed("invalidPhoto");
+      if (camera.current) camera.current.value = "";
+      if (gallery.current) gallery.current.value = "";
+      return;
+    }
     setBusy(true);
     try {
       const r = await scanIdDocument(file, setProgress);
@@ -98,7 +107,15 @@ export function ScanIdButton({ onResult, className }: { onResult: (data: Scanned
         <ScanLineIcon aria-hidden />
         {t("button")}
       </Button>
-      <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          if (busy) return;
+          setOpen(o);
+          // Closed: forget what was read (nothing about the ID stays in memory)
+          if (!o) reset();
+        }}
+      >
         <DialogContent closeLabel={t("close")} className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -114,7 +131,10 @@ export function ScanIdButton({ onResult, className }: { onResult: (data: Scanned
             <p>9003152M3101012MAR{"<<<<<<<<<<<"}0</p>
             <p className="text-foreground">BENNANI{"<<"}YASSINE{"<<<<<<<<<<<<<<"}</p>
           </div>
-          <p className="text-sm text-muted-foreground">{t("privacy")}</p>
+          <p className="flex items-start gap-2 rounded-lg bg-success-soft/60 px-3 py-2 text-sm" data-testid="scan-privacy">
+            <LockIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+            {t("privacy")}
+          </p>
 
           <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => read(e.target.files?.[0])} />
           <input ref={gallery} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden data-testid="scan-file" onChange={(e) => read(e.target.files?.[0])} />
@@ -134,7 +154,7 @@ export function ScanIdButton({ onResult, className }: { onResult: (data: Scanned
           {failed ? (
             <Alert variant="warning" data-testid="scan-failed">
               <TriangleAlertIcon aria-hidden />
-              {failed === "unreadable" ? t("unreadable") : t("error")}
+              {failed === "unreadable" ? t("unreadable") : failed === "invalidPhoto" ? t("invalidPhoto") : t("error")}
             </Alert>
           ) : null}
 
@@ -173,6 +193,7 @@ export function ScanIdButton({ onResult, className }: { onResult: (data: Scanned
                   onClick={() => {
                     onResult(result);
                     setOpen(false);
+                    reset();
                   }}
                   data-testid="scan-use"
                 >

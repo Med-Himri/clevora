@@ -51,10 +51,27 @@ export type ActiveAgency = {
   subscription: SubscriptionState;
   /** Inspection section turned on in Paramètres, and how it works. */
   inspection: { enabled: boolean; mode: "photos" | "video" };
+  /** Alert thresholds (Paramètres): days before a paper ends, km before an oil change. */
+  alerts: { days: number; km: number };
 };
 
-/** The logged-in user, verified with the auth server (cached per request). */
-export const getUser = cache(async () => {
+export type SessionUser = { id: string; email: string | null };
+
+/**
+ * The logged-in user (cached per request). The session token's signature is
+ * checked locally with the project's public keys (no round trip to the auth
+ * server on every page), which keeps pages fast.
+ */
+export const getUser = cache(async (): Promise<SessionUser | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+  return { id: claims.sub, email: typeof claims.email === "string" && claims.email ? claims.email : null };
+});
+
+/** Sensitive actions (password, email, 2FA, signup): ask the auth server itself (catches a session revoked elsewhere). */
+export const getVerifiedUser = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   return data.user ?? null;
@@ -113,20 +130,23 @@ export function pickActiveAgencyId(memberships: Membership[], cookieValue: strin
 }
 
 /** The agency the user works in right now, or null (no agency / must choose). */
+const AGENCY_COLUMNS =
+  "id, name, slug, logo_path, brand_color, subscription_status, trial_ends_at, current_period_end, inspection_enabled, inspection_mode, alert_days_before, alert_km_before";
+
 export const getActiveAgency = cache(async (): Promise<ActiveAgency | null> => {
-  const memberships = await getMemberships();
   const cookieStore = await cookies();
-  const agencyId = pickActiveAgencyId(memberships, cookieStore.get(ACTIVE_AGENCY_COOKIE)?.value);
+  const cookieId = cookieStore.get(ACTIVE_AGENCY_COOKIE)?.value;
+  const supabase = await createClient();
+  const loadAgency = (id: string) => supabase.from("agencies").select(AGENCY_COLUMNS).eq("id", id).maybeSingle();
+  // Speed: load the agency of the cookie at the same time as the memberships (RLS returns
+  // nothing for an agency the user is not in, and the membership is checked just below).
+  const [memberships, guess] = await Promise.all([getMemberships(), cookieId ? loadAgency(cookieId) : Promise.resolve(null)]);
+  const agencyId = pickActiveAgencyId(memberships, cookieId);
   if (!agencyId) return null;
   const membership = memberships.find((m) => m.agencyId === agencyId);
   if (!membership) return null;
 
-  const supabase = await createClient();
-  const { data: agency } = await supabase
-    .from("agencies")
-    .select("id, name, slug, logo_path, brand_color, subscription_status, trial_ends_at, current_period_end, inspection_enabled, inspection_mode")
-    .eq("id", agencyId)
-    .maybeSingle();
+  const agency = guess?.data && guess.data.id === agencyId ? guess.data : (await loadAgency(agencyId)).data;
   if (!agency) return null;
 
   const brand = resolveBrandColor(agency.brand_color);
@@ -145,6 +165,7 @@ export const getActiveAgency = cache(async (): Promise<ActiveAgency | null> => {
       currentPeriodEnd: agency.current_period_end,
     }),
     inspection: { enabled: agency.inspection_enabled, mode: agency.inspection_mode === "video" ? "video" : "photos" },
+    alerts: { days: agency.alert_days_before ?? 30, km: agency.alert_km_before ?? 1500 },
   };
 });
 

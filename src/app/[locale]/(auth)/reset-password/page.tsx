@@ -4,7 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "@/i18n/navigation";
-import { getUser } from "@/lib/auth/session";
+import { getVerifiedUser } from "@/lib/auth/session";
 import { ResetPasswordForm } from "./reset-password-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ResetPasswordPage() {
   const t = await getTranslations("auth.reset");
-  const user = await getUser();
+  const user = await getVerifiedUser();
   return (
     <Card>
       <CardHeader>

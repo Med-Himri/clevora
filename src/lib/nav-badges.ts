@@ -16,18 +16,18 @@ function isoDay(offsetDays: number): string {
  *  - Vidange: oil change due within alert_km_before
  *  - Inspection (when turned on): departures and returns of today (or late) not inspected yet
  */
-export async function getNavBadges(supabase: ServerSupabase, agencyId: string, options: { inspection?: boolean } = {}): Promise<NavBadges> {
+export async function getNavBadges(
+  supabase: ServerSupabase,
+  agencyId: string,
+  options: { inspection?: boolean; alerts?: { days: number; km: number } } = {},
+): Promise<NavBadges> {
   const nowIso = new Date().toISOString();
-  const { data: agency } = await supabase
-    .from("agencies")
-    .select("alert_days_before, alert_km_before")
-    .eq("id", agencyId)
-    .maybeSingle();
-  const alertDays = agency?.alert_days_before ?? 30;
-  const alertKm = agency?.alert_km_before ?? 1500;
+  const alertDays = options.alerts?.days ?? 30;
+  const alertKm = options.alerts?.km ?? 1500;
   const limitDay = isoDay(alertDays);
 
-  const [late, toSign, insurance, cars] = await Promise.all([
+  // All counts at once (one round trip of time)
+  const [late, toSign, insurance, cars, inspections] = await Promise.all([
     supabase
       .from("reservations")
       .select("id", { count: "exact", head: true })
@@ -53,6 +53,7 @@ export async function getNavBadges(supabase: ServerSupabase, agencyId: string, o
       .eq("agency_id", agencyId)
       .eq("status", "active")
       .not("oil_next_km", "is", null),
+    options.inspection ? inspectionsDue(supabase, agencyId) : Promise.resolve(0),
   ]);
 
   const oilDue = (cars.data ?? []).filter((c) => (c.oil_next_km ?? Infinity) - c.current_km <= alertKm).length;
@@ -62,10 +63,7 @@ export async function getNavBadges(supabase: ServerSupabase, agencyId: string, o
   if (toSign.count) badges.contracts = { count: toSign.count, tone: "warning" };
   if (insurance.count) badges.insurance = { count: insurance.count, tone: "warning" };
   if (oilDue) badges.oil = { count: oilDue, tone: "warning" };
-  if (options.inspection) {
-    const count = await inspectionsDue(supabase, agencyId);
-    if (count) badges.inspections = { count, tone: "warning" };
-  }
+  if (inspections) badges.inspections = { count: inspections, tone: "warning" };
   return badges;
 }
 

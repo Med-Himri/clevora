@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const CHARGE_CATEGORIES = ["carburant", "lavage", "vidange", "reparation", "assurance", "visite", "publicite", "salaires", "loyer", "autre"] as const;
+export const CHARGE_CATEGORIES = ["carburant", "adblue", "lavage", "vidange", "reparation", "assurance", "visite", "taxe", "publicite", "salaires", "loyer", "autre"] as const;
 
 /** Vidange charges are created by "Vidange faite" (Vidange page), not by hand. */
 export const MANUAL_CHARGE_CATEGORIES = CHARGE_CATEGORIES.filter((c) => c !== "vidange");

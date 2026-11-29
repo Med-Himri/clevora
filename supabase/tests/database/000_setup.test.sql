@@ -42,6 +42,7 @@ as $$
       when 'inspection'  then '00000000010f'
       when 'inphoto'     then '000000000110'
       when 'indamage'    then '000000000111'
+      when 'blacklist'   then '000000000112'
     end
   )::uuid
 $$;
@@ -59,7 +60,8 @@ as $$
          ('ai_documents','agency_id'), ('ai_chunks','agency_id'), ('activity_log','agency_id'),
          ('subscription_payments','agency_id'), ('booking_requests','agency_id'),
          ('oil_changes','agency_id'), ('vehicle_finance','agency_id'),
-         ('inspections','agency_id'), ('inspection_photos','agency_id'), ('inspection_damages','agency_id')
+         ('inspections','agency_id'), ('inspection_photos','agency_id'), ('inspection_damages','agency_id'),
+         ('blacklist','agency_id')
 $$;
 
 -- Act as a logged-in user (like PostgREST does with the JWT)
@@ -194,6 +196,9 @@ begin
     when 'inspection_damages' then
       insert into public.inspection_damages (agency_id, inspection_id, x, y, type)
       values (p_agency, tests.id(x || '_inspection'), 0.5, 0.5, 'dent');
+    when 'blacklist' then
+      insert into public.blacklist (agency_id, id_type, id_number, full_name, reason)
+      values (p_agency, 'cin', 'PIRATE' || x, 'Pirate', 'other');
     else
       raise exception 'unknown table %', p_table;
   end case;
@@ -298,6 +303,9 @@ begin
     values (tests.id(x || '_inphoto'), v_agency, tests.id(x || '_inspection'), 'front', v_agency::text || '/inspections/' || tests.id(x || '_inspection') || '/front.jpg');
     insert into public.inspection_damages (id, agency_id, inspection_id, x, y, type, view)
     values (tests.id(x || '_indamage'), v_agency, tests.id(x || '_inspection'), 0.3, 0.2, 'scratch', 'front');
+
+    insert into public.blacklist (id, agency_id, id_type, id_number, full_name, reason)
+    values (tests.id(x || '_blacklist'), v_agency, 'cin', 'BL' || x || '9999', 'Interdit ' || x, 'unpaid');
 
     insert into public.ai_chunks (id, agency_id, document_id, content, embedding)
     values (tests.id(x || '_chunk'), v_agency, tests.id(x || '_doc'), 'Caution de l''agence ' || x,

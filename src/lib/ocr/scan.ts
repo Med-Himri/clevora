@@ -66,14 +66,24 @@ export async function scanIdDocument(file: Blob, onProgress?: (p: number) => voi
   const img = await loadImage(file);
   const attempts = [{}, { fromY: 0.45, width: 2000 }, { rotate180: true }, { rotate180: true, fromY: 0.45, width: 2000 }];
   let best: MrzResult | null = null;
-  for (const a of attempts) {
-    const { data } = await worker.recognize(prepare(img, a));
-    const r = parseMrz(data.text);
-    if (r?.valid) return r;
-    if (r && !best) best = r;
+  try {
+    for (const a of attempts) {
+      const canvas = prepare(img, a);
+      try {
+        const { data } = await worker.recognize(canvas);
+        const r = parseMrz(data.text);
+        if (r?.valid) return r;
+        if (r && !best) best = r;
+      } finally {
+        // Wipe the picture of the ID from memory as soon as it has been read
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    }
+    return best;
+  } finally {
+    img.close();
   }
-  img.close();
-  return best;
 }
 
 /** Downloads the reader in the background (e.g. when the scan window opens). */

@@ -4,7 +4,7 @@ import { getLocale } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/i18n/navigation";
 import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result";
-import { getUser } from "@/lib/auth/session";
+import { getVerifiedUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import {
   changePasswordSchema,
@@ -20,7 +20,7 @@ import {
 export async function updateProfileAction(input: ProfileInput): Promise<ActionResult> {
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) return fail("invalidForm", zodFieldErrors(parsed.error.issues));
-  const user = await getUser();
+  const user = await getVerifiedUser();
   if (!user) return fail("notLoggedIn");
   const supabase = await createClient();
   const { error } = await supabase
@@ -36,7 +36,7 @@ export async function updateProfileAction(input: ProfileInput): Promise<ActionRe
 export async function changePasswordAction(input: ChangePasswordInput): Promise<ActionResult> {
   const parsed = changePasswordSchema.safeParse(input);
   if (!parsed.success) return fail("invalidForm", zodFieldErrors(parsed.error.issues));
-  const user = await getUser();
+  const user = await getVerifiedUser();
   if (!user?.email) return fail("notLoggedIn");
   const supabase = await createClient();
   // Ask for the current password before changing it.
@@ -54,7 +54,7 @@ export async function changePasswordAction(input: ChangePasswordInput): Promise<
 export async function updatePreferencesAction(input: PreferencesInput): Promise<ActionResult> {
   const parsed = preferencesSchema.safeParse(input);
   if (!parsed.success) return fail("invalidForm", zodFieldErrors(parsed.error.issues));
-  const user = await getUser();
+  const user = await getVerifiedUser();
   if (!user) return fail("notLoggedIn");
   const supabase = await createClient();
   const { error } = await supabase
@@ -76,7 +76,7 @@ export async function updatePreferencesAction(input: PreferencesInput): Promise<
 /** Theme from the header switch: saved in the profile so every device follows. */
 export async function updateThemeAction(theme: "light" | "dark" | "system"): Promise<ActionResult> {
   if (!["light", "dark", "system"].includes(theme)) return fail("invalidForm");
-  const user = await getUser();
+  const user = await getVerifiedUser();
   if (!user) return fail("notLoggedIn");
   const supabase = await createClient();
   const { error } = await supabase.from("profiles").update({ preferred_theme: theme }).eq("id", user.id);
@@ -87,7 +87,7 @@ export async function updateThemeAction(theme: "light" | "dark" | "system"): Pro
 /** Language from the header switch: saved in the profile (emails, next login). */
 export async function updateLocaleAction(locale: "fr" | "ar" | "en"): Promise<ActionResult> {
   if (!["fr", "ar", "en"].includes(locale)) return fail("invalidForm");
-  const user = await getUser();
+  const user = await getVerifiedUser();
   if (!user) return ok(); // before login: the address alone carries the language
   const supabase = await createClient();
   const { error } = await supabase.from("profiles").update({ preferred_locale: locale }).eq("id", user.id);

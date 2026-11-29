@@ -9,7 +9,9 @@ import {
   HandCoinsIcon,
   HistoryIcon,
   HomeIcon,
+  MapPinnedIcon,
   SettingsIcon,
+  ShieldBanIcon,
   ShieldCheckIcon,
   SparklesIcon,
   UsersIcon,
@@ -23,6 +25,7 @@ export type NavKey =
   | "dashboard"
   | "reservations"
   | "clients"
+  | "blacklist"
   | "contracts"
   | "inspections"
   | "balances"
@@ -30,6 +33,7 @@ export type NavKey =
   | "fleet"
   | "insurance"
   | "oil"
+  | "gps"
   | "charges"
   | "statistics"
   | "assistant"
@@ -50,6 +54,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "dashboard", href: "/dashboard", icon: HomeIcon },
   { key: "reservations", href: "/reservations", icon: CalendarCheckIcon },
   { key: "clients", href: "/clients", icon: UsersRoundIcon },
+  { key: "blacklist", href: "/blacklist", icon: ShieldBanIcon },
   { key: "contracts", href: "/contracts", icon: FileSignatureIcon },
   { key: "inspections", href: "/inspections", icon: ClipboardCheckIcon },
   { key: "balances", href: "/balances", icon: HandCoinsIcon },
@@ -57,6 +62,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "fleet", href: "/fleet", icon: CarIcon },
   { key: "insurance", href: "/insurance", icon: ShieldCheckIcon },
   { key: "oil", href: "/oil", icon: DropletIcon },
+  { key: "gps", href: "/gps", icon: MapPinnedIcon },
   { key: "charges", href: "/charges", icon: WalletIcon, roles: ["admin"] },
   { key: "statistics", href: "/statistics", icon: BarChart3Icon, roles: ["admin"] },
   { key: "assistant", href: "/assistant", icon: SparklesIcon },
@@ -71,8 +77,8 @@ export const NEW_RESERVATION_HREF = "/reservations/new";
 
 /** Sidebar sections, in order. */
 export const NAV_SECTIONS: Array<{ key: "activity" | "fleet" | "management" | "agency"; items: NavKey[] }> = [
-  { key: "activity", items: ["dashboard", "reservations", "clients", "contracts", "inspections", "balances", "planning"] },
-  { key: "fleet", items: ["fleet", "insurance", "oil"] },
+  { key: "activity", items: ["dashboard", "reservations", "clients", "blacklist", "contracts", "inspections", "balances", "planning"] },
+  { key: "fleet", items: ["fleet", "insurance", "oil", "gps"] },
   { key: "management", items: ["charges", "statistics", "assistant"] },
   { key: "agency", items: ["team", "activity", "settings"] },
 ];

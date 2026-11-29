@@ -3,7 +3,7 @@ import { admin, DEMO, expectNoHorizontalScroll, login } from "./helpers";
 
 const PAGES = [
   "/dashboard", "/reservations", "/reservations/new", "/contracts", "/planning", "/fleet",
-  "/insurance", "/oil", "/charges", "/statistics", "/assistant", "/team", "/settings", "/account", "/dev/ui",
+  "/insurance", "/oil", "/gps", "/blacklist", "/charges", "/statistics", "/assistant", "/team", "/settings", "/account", "/dev/ui",
 ];
 
 test("the right navigation for each screen size", async ({ page }, testInfo) => {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeGpsUrl } from "@/lib/gps";
 import { brandColorField, optionalPhoneField } from "@/lib/validation/common";
 
 const optionalText = (max: number) =>
@@ -59,6 +60,17 @@ export const inspectionSettingsSchema = z.object({
   inspection_mode: z.enum(["photos", "video"]),
 });
 
+/** GPS: the name and address (domain or IP:port) of the agency's tracking platform. */
+export const gpsSettingsSchema = z.object({
+  gps_name: optionalText(60),
+  gps_url: z
+    .string()
+    .max(300, "tooLong")
+    .transform((v) => normalizeGpsUrl(v))
+    .refine((v) => v !== "invalid", "gpsUrl")
+    .transform((v) => (v === "invalid" ? null : v)),
+});
+
 export const SETTINGS_SCHEMAS = {
   agency: agencySettingsSchema,
   legal: legalSettingsSchema,
@@ -66,6 +78,7 @@ export const SETTINGS_SCHEMAS = {
   alerts: alertSettingsSchema,
   assistant: assistantSettingsSchema,
   inspection: inspectionSettingsSchema,
+  gps: gpsSettingsSchema,
 } as const;
 
 export type SettingsSection = keyof typeof SETTINGS_SCHEMAS;

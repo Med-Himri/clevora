@@ -1,6 +1,6 @@
 "use client";
 
-import { IdCardIcon, TriangleAlertIcon, UserCheckIcon } from "lucide-react";
+import { IdCardIcon, ShieldBanIcon, TriangleAlertIcon, UserCheckIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type * as React from "react";
@@ -14,6 +14,7 @@ import { Field } from "@/components/ui/field";
 import { DateField, PhoneField } from "@/components/ui/fields";
 import { Input } from "@/components/ui/input";
 import { dayKey, daysBetween, formatDate } from "@/lib/format";
+import { checkBlacklistAction, type BlacklistHit } from "../../blacklist/actions";
 import { findClientAction, type FoundClient } from "../actions";
 import type { DriverInput, ReservationInput } from "../schema";
 
@@ -41,7 +42,10 @@ export function DriverFields({
   errors: Record<string, string>;
 }) {
   const t = useTranslations("reservations.driver");
+  const tb = useTranslations("blacklist");
   const [known, setKnown] = useState<FoundClient | null>(null);
+  // Liste noire: shown as soon as the CIN / passport is typed or scanned
+  const [blocked, setBlocked] = useState<BlacklistHit | null>(null);
   const lastLookup = useRef("");
   const idType = useWatch({ control: form.control, name: `${prefix}.id_type` }) ?? "cin";
   const idNumber = useWatch({ control: form.control, name: `${prefix}.id_number` }) ?? "";
@@ -55,7 +59,8 @@ export function DriverFields({
     if (key.length < 7 || key === lastLookup.current) return;
     const timer = setTimeout(async () => {
       lastLookup.current = key;
-      const result = await findClientAction(idType, idNumber);
+      const [result, black] = await Promise.all([findClientAction(idType, idNumber), checkBlacklistAction(idNumber)]);
+      setBlocked(black.ok ? black.data : null);
       if (!result.ok || !result.data) {
         setKnown(null);
         return;
@@ -142,9 +147,32 @@ export function DriverFields({
           className="text-lg font-semibold uppercase tracking-wide"
           aria-invalid={err("id_number") ? true : undefined}
           aria-describedby={`${prefix}-id_number-hint`}
-          {...form.register(`${prefix}.id_number`, { onChange: () => setKnown(null) })}
+          {...form.register(`${prefix}.id_number`, {
+            onChange: () => {
+              setKnown(null);
+              setBlocked(null);
+            },
+          })}
         />
       </Field>
+
+      {blocked ? (
+        <Alert variant="danger" data-testid={`${prefix}-blacklisted`}>
+          <ShieldBanIcon aria-hidden />
+          <div className="flex flex-col gap-1">
+            <p className="font-bold">{tb("alertTitle", { name: blocked.full_name })}</p>
+            <p>
+              {tb("alertReason", { reason: tb(`reasons.${blocked.reason}`) })} · {tb("alertSince", { date: formatDate(blocked.incident_on ?? blocked.created_at) })}
+            </p>
+            {blocked.details ? (
+              <p className="text-sm" dir="auto">
+                {blocked.details}
+              </p>
+            ) : null}
+            <p className="text-sm">{tb("alertBlock")}</p>
+          </div>
+        </Alert>
+      ) : null}
 
       {known ? (
         <Badge variant="success" className="self-start whitespace-normal py-1 text-sm" data-testid={`${prefix}-known`}>

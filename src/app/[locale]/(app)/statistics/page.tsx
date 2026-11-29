@@ -414,7 +414,7 @@ export default async function StatisticsPage({ searchParams }: PageProps<"/[loca
           {t("perCar")}
         </h2>
         <p className="mb-3 text-sm text-muted-foreground">{t("perCarHint")}</p>
-        <ResponsiveList rows={cars} columns={columns} rowKey={(c) => c.vehicle_id} rowHref={(c) => `/fleet/${c.vehicle_id}`} caption={t("perCar")} testId="per-car" />
+        <ResponsiveList rows={cars} columns={columns} rowKey={(c) => c.vehicle_id} rowHref={(c) => `/fleet/${c.vehicle_id}/logbook`} caption={t("perCar")} testId="per-car" />
       </section>
 
       <section aria-labelledby="profit-title" className="mt-8">
@@ -424,7 +424,7 @@ export default async function StatisticsPage({ searchParams }: PageProps<"/[loca
         </h2>
         <p className="mb-3 text-sm text-muted-foreground">{t("profit.hint")}</p>
         {profitRows.length ? (
-          <ResponsiveList rows={profitRows} columns={profitColumns} rowKey={(c) => c.vehicle_id} rowHref={(c) => `/fleet/${c.vehicle_id}`} caption={t("profit.title")} testId="profit-list" rowTestId="profit-row" />
+          <ResponsiveList rows={profitRows} columns={profitColumns} rowKey={(c) => c.vehicle_id} rowHref={(c) => `/fleet/${c.vehicle_id}/logbook`} caption={t("profit.title")} testId="profit-list" rowTestId="profit-row" />
         ) : null}
         {withoutPurchase ? (
           <p className="mt-3 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground" data-testid="profit-missing">

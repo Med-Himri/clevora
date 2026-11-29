@@ -24,7 +24,9 @@ You can start with A and move to B later: only the variables and the domains in 
 
 ## 2. Supabase: two projects
 
-Create them on [supabase.com/dashboard](https://supabase.com/dashboard), region **Europe (Frankfurt or Paris)**:
+Create them on [supabase.com/dashboard](https//supabase.com/dashboard), region **Europe (Frankfurt or Paris)** — the app's server functions run in Paris (`"regions": ["cdg1"]` in `vercel.json`), so every page talks to a database a few milliseconds away. Keep both in Europe: a database far from the functions makes every page slow.
+
+The projects:
 
 - `parcolia-staging`: tests, previews. Fake data only.
 - `parcolia-prod`: real agencies.

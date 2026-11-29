@@ -76,6 +76,8 @@ export type Database = {
           document_items: string[];
           email: string | null;
           equipment_items: string[];
+          gps_name: string | null;
+          gps_url: string | null;
           ice: string | null;
           id: string;
           if_number: string | null;
@@ -118,6 +120,8 @@ export type Database = {
           document_items?: string[];
           email?: string | null;
           equipment_items?: string[];
+          gps_name?: string | null;
+          gps_url?: string | null;
           ice?: string | null;
           id?: string;
           if_number?: string | null;
@@ -159,6 +163,8 @@ export type Database = {
           document_items?: string[];
           email?: string | null;
           equipment_items?: string[];
+          gps_name?: string | null;
+          gps_url?: string | null;
           ice?: string | null;
           id?: string;
           if_number?: string | null;
@@ -340,6 +346,80 @@ export type Database = {
           },
           {
             foreignKeyName: "ai_documents_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      blacklist: {
+        Row: {
+          agency_id: string;
+          client_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          details: string | null;
+          full_name: string;
+          id: string;
+          id_number: string;
+          id_number_norm: string | null;
+          id_type: string;
+          incident_on: string | null;
+          phone: string | null;
+          reason: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agency_id: string;
+          client_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          details?: string | null;
+          full_name: string;
+          id?: string;
+          id_number: string;
+          id_number_norm?: never;
+          id_type: string;
+          incident_on?: string | null;
+          phone?: string | null;
+          reason: string;
+          updated_at?: string;
+        };
+        Update: {
+          agency_id?: string;
+          client_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          details?: string | null;
+          full_name?: string;
+          id?: string;
+          id_number?: string;
+          id_number_norm?: never;
+          id_type?: string;
+          incident_on?: string | null;
+          phone?: string | null;
+          reason?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "blacklist_agency_id_client_id_fkey";
+            columns: ["agency_id", "client_id"];
+            isOneToOne: false;
+            referencedRelation: "clients";
+            referencedColumns: ["agency_id", "id"];
+          },
+          {
+            foreignKeyName: "blacklist_agency_id_fkey";
+            columns: ["agency_id"];
+            isOneToOne: false;
+            referencedRelation: "agencies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "blacklist_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
             referencedRelation: "profiles";

@@ -1,12 +1,11 @@
 import "server-only";
 import { fail } from "@/lib/action-result";
-import { getActiveAgency, getUser, type ActiveAgency, type Role } from "@/lib/auth/session";
+import { getActiveAgency, getUser, type ActiveAgency, type Role, type SessionUser } from "@/lib/auth/session";
 import { createClient, type ServerSupabase } from "@/lib/supabase/server";
-import type { User } from "@supabase/supabase-js";
 
 export type ActionContext = {
   supabase: ServerSupabase;
-  user: User;
+  user: SessionUser;
   agency: ActiveAgency;
 };
 
@@ -43,6 +42,7 @@ export function dbErrorKey(error: { code?: string; message?: string; hint?: stri
   if (error.hint === "plan_limit_vehicles") return "planLimitVehicles";
   if (error.hint === "vehicle_in_maintenance") return "vehicleInMaintenance";
   if (error.hint === "vehicle_insurance_expired") return "vehicleInsuranceExpired";
+  if (error.hint === "client_blacklisted") return "clientBlacklisted";
   if (error.hint === "reservation_not_reserved") return "reservationStarted";
   if (error.code === "23514" && error.message?.includes("car_before_signing")) return "carMissing";
   if (error.code === "42501") return "forbidden";
