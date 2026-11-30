@@ -16,7 +16,7 @@ const SECTIONS = ["who", "data", "why", "ai", "where", "keep", "rights", "securi
 export default async function PrivacyPage() {
   const t = await getTranslations("privacyPolicy");
   const cndp = process.env.NEXT_PUBLIC_CNDP_NUMBER;
-  const contact = process.env.PARCOLIA_PRIVACY_EMAIL || process.env.PARCOLIA_BILLING_EMAIL || "contact@parcolia.ma";
+  const contact = process.env.PARCOLIA_PRIVACY_EMAIL || process.env.PARCOLIA_BILLING_EMAIL || "contact@parcolia.com";
   // e.g. "Union européenne, Francfort" — set it to the region of your Supabase project
   const region = process.env.PARCOLIA_DATA_REGION || t("defaultRegion");
   return (

@@ -1,7 +1,7 @@
 /**
  * Two domains, one app:
- *   NEXT_PUBLIC_SITE_URL       the app (e.g. https://app.parcolia.ma) — logins, agencies, email links
- *   NEXT_PUBLIC_MARKETING_URL  optional public site (e.g. https://parcolia.ma)
+ *   NEXT_PUBLIC_SITE_URL       the app (e.g. https://app.parcolia.com) — logins, agencies, email links
+ *   NEXT_PUBLIC_MARKETING_URL  optional public site (e.g. https://parcolia.com)
  * Without NEXT_PUBLIC_MARKETING_URL (or with the same host) everything lives on one domain.
  * Any other host (Vercel previews, localhost) is never redirected.
  */
@@ -36,7 +36,7 @@ export function domainRedirect(
   const appOrigin = new URL(env.appUrl!).origin;
   const marketingOrigin = new URL(env.marketingUrl!).origin;
 
-  // www.parcolia.ma -> parcolia.ma
+  // www.parcolia.com -> parcolia.com
   if (host === `www.${marketingHost}`) return `${marketingOrigin}${req.pathname}${req.search}`;
   if (host === marketingHost) {
     return MARKETING_PATHS.includes(path) ? null : `${appOrigin}${req.pathname}${req.search}`;

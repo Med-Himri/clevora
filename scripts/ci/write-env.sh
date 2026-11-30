@@ -12,7 +12,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 SMTP_HOST=127.0.0.1
 SMTP_PORT=54325
 SMTP_SECURE=false
-EMAIL_FROM="Parcolia <no-reply@parcolia.ma>"
+EMAIL_FROM="Parcolia <no-reply@parcolia.com>"
 CRON_SECRET=ci-cron-secret
 ENV
 echo "$OUT written for CI"

@@ -12,12 +12,12 @@ everything is configured with environment variables and dashboards.
 
 | Option | App (logins, agencies) | Public site (home, prices) | Variables |
 |---|---|---|---|
-| **A. One domain** (simplest) | `https://parcolia.ma` | `https://parcolia.ma` | `NEXT_PUBLIC_SITE_URL=https://parcolia.ma`, `NEXT_PUBLIC_MARKETING_URL` empty |
-| **B. Two domains** | `https://app.parcolia.ma` | `https://parcolia.ma` (+ `www`) | `NEXT_PUBLIC_SITE_URL=https://app.parcolia.ma`, `NEXT_PUBLIC_MARKETING_URL=https://parcolia.ma` |
+| **A. One domain** (simplest) | `https://parcolia.com` | `https://parcolia.com` | `NEXT_PUBLIC_SITE_URL=https://parcolia.com`, `NEXT_PUBLIC_MARKETING_URL` empty |
+| **B. Two domains** | `https://app.parcolia.com` | `https://parcolia.com` (+ `www`) | `NEXT_PUBLIC_SITE_URL=https://app.parcolia.com`, `NEXT_PUBLIC_MARKETING_URL=https://parcolia.com` |
 
 With option B the app sends each page to the right domain automatically
-(`src/lib/domains.ts`): `parcolia.ma/login` → `app.parcolia.ma/login`,
-`app.parcolia.ma/` → the dashboard, `www.parcolia.ma` → `parcolia.ma`.
+(`src/lib/domains.ts`): `parcolia.com/login` → `app.parcolia.com/login`,
+`app.parcolia.com/` → the dashboard, `www.parcolia.com` → `parcolia.com`.
 You can start with A and move to B later: only the variables and the domains in Vercel change.
 
 ---
@@ -51,8 +51,8 @@ npx supabase db push --remote
 
 Authentication → URL Configuration:
 
-- **Site URL**: the app URL (`https://app.parcolia.ma` or `https://parcolia.ma`; staging: the Vercel staging URL).
-- **Redirect URLs**: `https://app.parcolia.ma/**` (and `https://parcolia.ma/**` if option A).
+- **Site URL**: the app URL (`https://app.parcolia.com` or `https://parcolia.com`; staging: the Vercel staging URL).
+- **Redirect URLs**: `https://app.parcolia.com/**` (and `https://parcolia.com/**` if option A).
   Staging: `https://*-<your-vercel-team>.vercel.app/**` for previews.
 
 Authentication → Emails → Templates: for *Confirm signup*, *Reset password*, *Magic link*
@@ -92,20 +92,23 @@ Free plan: 500 MB database, 1 GB files, 50 000 monthly active users, 5 GB egress
 
 ---
 
-## 3. Emails from no-reply@parcolia.ma (Resend)
+## 3. Emails from no-reply@parcolia.com (Brevo)
 
-1. [resend.com](https://resend.com) → Domains → **Add domain** `parcolia.ma` (region EU).
-2. Resend shows DNS records. Add them where you bought the domain:
-   - **SPF**: `TXT` on `send.parcolia.ma` → `v=spf1 include:amazonses.com ~all` (copy the exact value Resend shows)
-   - **DKIM**: `TXT` on `resend._domainkey.parcolia.ma` → the long key Resend shows
-   - **MX** on `send.parcolia.ma` (for bounces), as shown
-   - **DMARC**: `TXT` on `_dmarc.parcolia.ma` → `v=DMARC1; p=quarantine; rua=mailto:dmarc@parcolia.ma; adkim=s; aspf=s`
-     (start with `p=none` for two weeks if you want to watch reports first)
-3. Wait for **Verified**, then API Keys → create a key with *Sending access*.
-4. Use it twice:
-   - Supabase Auth SMTP: host `smtp.resend.com`, port `465`, user `resend`, password = the key, sender `no-reply@parcolia.ma`, name `Parcolia`.
-   - Vercel variables: `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASSWORD=<key>`, `EMAIL_FROM="Parcolia <no-reply@parcolia.ma>"`.
-5. Test: sign up with a Gmail address and check "Show original": SPF, DKIM and DMARC must say **PASS**.
+1. [brevo.com](https://www.brevo.com) → Settings → **Senders, Domains & Dedicated IPs** → Domains → **Add a domain** `parcolia.com`.
+2. Brevo shows DNS records (Brevo code, DKIM, DMARC, SPF). Add each one in **Namecheap →
+   Domain List → parcolia.com → Manage → Advanced DNS → Add new record**, exactly as shown
+   (Namecheap's *Host* field takes only the left part: `mail._domainkey`, `_dmarc`, `@`).
+   Keep a single SPF `TXT` on `@` (merge if another one already exists).
+3. Wait for **Authenticated**, then Senders → **Add a sender**: `Parcolia`, `no-reply@parcolia.com`.
+4. Settings → **SMTP & API** → SMTP: note the **Login** (`…@smtp-brevo.com`) and **generate an SMTP key**
+   (the SMTP key, not the API key). Use them twice:
+   - Supabase → Authentication → Emails → **SMTP Settings**: host `smtp-relay.brevo.com`, port `587`,
+     user = the Login, password = the SMTP key, sender `no-reply@parcolia.com`, name `Parcolia`.
+   - Vercel variables: `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`
+     (587 upgrades to TLS), `SMTP_USER=<Login>`, `SMTP_PASSWORD=<SMTP key>`,
+     `EMAIL_FROM="Parcolia <no-reply@parcolia.com>"`, then redeploy.
+5. Test: invite a staff member with a Gmail address and check "Show original": SPF, DKIM and DMARC must say **PASS**.
+   Free plan: 300 emails a day.
 
 ---
 
@@ -159,7 +162,7 @@ the deployment in Vercel (step 5).
    | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | yes | DSN only |
 
    Never set `AI_PROVIDER`, `PARCOLIA_DEV_UI`, `RATE_LIMIT_EXEMPT_IPS` or `GPS_ALLOW_PRIVATE` on Vercel (tests only; the last one is also ignored when `VERCEL=1`).
-3. Settings → Domains: add `app.parcolia.ma` (option B) and/or `parcolia.ma` and `www.parcolia.ma`;
+3. Settings → Domains: add `app.parcolia.com` (option B) and/or `parcolia.com` and `www.parcolia.com`;
    create the DNS records Vercel shows (`CNAME` for `app`/`www`, `A` for the apex).
 4. Settings → Git: production branch `main`. Pull requests get preview URLs automatically.
 5. Analytics → **Enable Web Analytics** (no cookies; the app already includes it).
