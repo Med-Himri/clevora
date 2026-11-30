@@ -120,7 +120,8 @@
     "damageOverFranchise": "Les frais de dégâts ne peuvent pas dépasser la franchise du contrat.",
     "refundTooHigh": "La caution rendue dépasse ce qui reste après les frais de dégâts.",
     "alreadyBlacklisted": "Cette personne est déjà sur la liste noire.",
-    "clientBlacklisted": "Ce client est sur la liste noire : la réservation est refusée. Un administrateur peut le retirer de la liste noire."
+    "clientBlacklisted": "Ce client est sur la liste noire : la réservation est refusée. Un administrateur peut le retirer de la liste noire.",
+    "databaseOutdated": "Cette fonction n'est pas encore activée sur le serveur (base de données pas à jour). Contactez le support Parcolia."
   },
   "notices": {
     "passwordUpdated": "Mot de passe modifié.",

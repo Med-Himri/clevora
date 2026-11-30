@@ -120,7 +120,8 @@
     "damageOverFranchise": "The damage fee cannot be more than the franchise of the contract.",
     "refundTooHigh": "The deposit given back is more than what is left after the damage fee.",
     "alreadyBlacklisted": "This person is already on the blacklist.",
-    "clientBlacklisted": "This client is on the blacklist: the reservation is refused. An admin can remove them from the blacklist."
+    "clientBlacklisted": "This client is on the blacklist: the reservation is refused. An admin can remove them from the blacklist.",
+    "databaseOutdated": "This feature is not switched on on the server yet (database not up to date). Contact Parcolia support."
   },
   "notices": {
     "passwordUpdated": "Password changed.",

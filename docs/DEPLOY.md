@@ -116,7 +116,7 @@ Workflows in `.github/workflows/`:
 | File | When | What |
 |---|---|---|
 | `ci.yml` | every pull request and push to `main` | lint, types, translations, unit tests, RLS tests on a local Supabase, build, Playwright at 375 / 768 / 1280 px |
-| `db-deploy.yml` | push to `main` → **staging**; tag `v*` → **production** | `supabase db push` (never the seed) |
+| `db-deploy.yml` | push to `main` → **staging**; tag `v*` → **production**; or the **Run workflow** button (choose production or staging) | `supabase db push` (never the seed) |
 | `backup.yml` | every night | encrypted dump of production |
 
 GitHub → Settings → Secrets and variables → Actions → **New repository secret**:
@@ -128,6 +128,11 @@ GitHub → Settings → Environments → **production** → *Required reviewers*
 every production migration waits for your click.
 
 GitHub → Settings → Branches → rule on `main`: *Require status checks* → `CI`.
+
+**Only one Supabase project (no staging)?** Set `SUPABASE_ACCESS_TOKEN`, `PRODUCTION_PROJECT_REF`
+and `PRODUCTION_DB_PASSWORD`, then after each update that changes the database: GitHub →
+Actions → **Deploy database migrations** → **Run workflow** → `production` → Run. Until the
+migrations are applied, the new features answer « Cette fonction n'est pas encore activée sur le serveur ».
 
 **Releasing**: merge to `main` (staging gets the migrations), check staging, then
 create a release with a tag like `v1.0.0` (production gets the migrations), and promote

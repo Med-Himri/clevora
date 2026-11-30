@@ -46,6 +46,8 @@ export function dbErrorKey(error: { code?: string; message?: string; hint?: stri
   if (error.hint === "reservation_not_reserved") return "reservationStarted";
   if (error.code === "23514" && error.message?.includes("car_before_signing")) return "carMissing";
   if (error.code === "42501") return "forbidden";
+  // The database is older than the app (migrations not applied yet): say so instead of "unknown"
+  if (error.code === "42P01" || error.code === "42703" || error.code === "42883" || error.code === "PGRST202" || error.code === "PGRST204" || error.code === "PGRST205") return "databaseOutdated";
   if (error.code === "23505") return "duplicate";
   if (error.code === "23P01") return "doubleBooking";
   return "unknown";
