@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { publicEnv } from "@/lib/env";
-import { serverEnv } from "@/lib/env.server";
+import { serviceRoleKey } from "@/lib/env.server";
 import type { Database } from "@/types/database";
 
 /**
@@ -10,7 +10,7 @@ import type { Database } from "@/types/database";
  * creating a confirmed account from an email invitation).
  */
 export function createAdminClient() {
-  return createClient<Database>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, serverEnv().SUPABASE_SERVICE_ROLE_KEY, {
+  return createClient<Database>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, serviceRoleKey(), {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

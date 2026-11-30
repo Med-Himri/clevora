@@ -94,7 +94,13 @@ export async function loadGpsUnits(agencyId: string, options: { fresh?: boolean 
   const hit = cache.get(agencyId);
   if (!options.fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.result;
 
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch {
+    // Server key missing on this deployment: behave as "not connected" instead of crashing
+    return { ok: false, error: "notConfigured" };
+  }
   const { data: cfg } = await admin.from("gps_integrations").select("provider, api_url, username, secret_id").eq("agency_id", agencyId).maybeSingle();
   if (!cfg) return { ok: false, error: "notConfigured" };
   const base = normalizeGpsUrl(cfg.api_url);

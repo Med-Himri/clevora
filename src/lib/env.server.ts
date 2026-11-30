@@ -17,7 +17,16 @@ const serverSchema = z.object({
 
 let cached: z.infer<typeof serverSchema> | null = null;
 
+/** Everything (emails included): for the email sender. */
 export function serverEnv(): z.infer<typeof serverSchema> {
   cached ??= serverSchema.parse(process.env);
   return cached;
+}
+
+/**
+ * Only the service role key: the database tools must not stop working because the
+ * email settings (SMTP_*, EMAIL_FROM) are not filled in yet.
+ */
+export function serviceRoleKey(): string {
+  return serverSchema.shape.SUPABASE_SERVICE_ROLE_KEY.parse(process.env.SUPABASE_SERVICE_ROLE_KEY);
 }

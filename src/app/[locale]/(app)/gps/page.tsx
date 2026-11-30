@@ -16,6 +16,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { GpsLive } from "./components/gps-live";
 
+async function apiConnected(agencyId: string): Promise<{ data: boolean }> {
+  try {
+    const { data } = await createAdminClient().from("gps_integrations").select("agency_id").eq("agency_id", agencyId).maybeSingle();
+    return { data: Boolean(data) };
+  } catch {
+    return { data: false };
+  }
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("nav");
   return { title: t("gps") };
@@ -39,8 +48,9 @@ export default async function GpsPage() {
       .eq("agency_id", agency.id)
       .eq("status", "on_rental")
       .order("end_at"),
-    // Is the API connected? (the settings row itself is admins-only; only its existence is read here)
-    createAdminClient().from("gps_integrations").select("agency_id").eq("agency_id", agency.id).maybeSingle(),
+    // Is the API connected? (the settings row itself is admins-only; only its existence is read here).
+    // Never breaks the page: without the server key or the table, it is simply "not connected".
+    apiConnected(agency.id),
   ]);
   const name = a?.gps_name || "GPS";
   // Re-checked here too: only a plain http(s) address is ever turned into a link
