@@ -6,7 +6,7 @@ import { localizedPath, type Locale } from "@/i18n/routing";
 import { fail, zodFieldErrors, type ActionResult } from "@/lib/action-result";
 import { dbErrorKey } from "@/lib/auth/action";
 import { ACTIVE_AGENCY_COOKIE, ACTIVE_AGENCY_COOKIE_OPTIONS } from "@/lib/auth/session";
-import { siteUrl } from "@/lib/env";
+import { confirmUrl } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, type ServerSupabase } from "@/lib/supabase/server";
 import { acceptInviteSchema, type AcceptInviteInput } from "../../schema";
@@ -72,7 +72,7 @@ export async function acceptInviteNewAccountAction(input: AcceptInviteInput): Pr
   const { data, error } = await supabase.auth.signUp({
     email: v.email,
     password: v.password,
-    options: { data: metadata, emailRedirectTo: siteUrl(localizedPath(`/invite/${v.token}`, locale)) },
+    options: { data: metadata, emailRedirectTo: confirmUrl(localizedPath(`/invite/${v.token}`, locale)) },
   });
   if (error) {
     if (error.code === "user_already_exists" || error.code === "email_exists") return fail("accountExists");

@@ -14,6 +14,13 @@ export const publicEnv = publicSchema.parse({
 });
 
 /** Absolute URL on this site, e.g. siteUrl("/invite/abc"). */
+/** Where email links land: /auth/confirm opens the session, then goes to `next`. */
+export function confirmUrl(next: string): string {
+  const url = new URL("/auth/confirm", publicEnv.NEXT_PUBLIC_SITE_URL);
+  url.searchParams.set("next", next);
+  return url.toString();
+}
+
 export function siteUrl(path: string): string {
   return new URL(path, publicEnv.NEXT_PUBLIC_SITE_URL).toString();
 }

@@ -6,11 +6,15 @@ import { createClient } from "@/lib/supabase/server";
 
 const TYPES: EmailOtpType[] = ["email", "signup", "recovery", "magiclink", "invite", "email_change"];
 
-/** `next` is a path ("/reset-password") or a full URL (Supabase {{ .RedirectTo }}): keep only the path. */
-function nextPath(raw: string | null, origin: string): string | null {
+/**
+ * `next` is a path ("/reset-password") or a full URL (Supabase {{ .RedirectTo }}): keep only the path.
+ * When it is this very route (/auth/confirm?next=…), use its own `next`.
+ */
+function nextPath(raw: string | null, origin: string, depth = 0): string | null {
   if (!raw) return null;
   try {
     const url = new URL(raw, origin);
+    if (url.pathname === "/auth/confirm" && depth < 2) return nextPath(url.searchParams.get("next"), origin, depth + 1);
     return safeNextPath(url.pathname + url.search);
   } catch {
     return null;
@@ -24,8 +28,10 @@ function stripLocale(path: string): string {
 
 /**
  * Links in Supabase emails (confirmation, password reset, magic link, email
- * change) land here with a token_hash. We verify it, which opens the session,
- * then send the user to `next` in their own language.
+ * change) land here, in either form:
+ *  - ?token_hash=…&type=…  Parcolia's email templates (works on any device)
+ *  - ?code=…               Supabase's default templates (same browser that asked)
+ * We open the session, then send the user to `next` in their own language.
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
@@ -33,9 +39,12 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = nextPath(searchParams.get("next"), origin) ?? "/dashboard";
 
-  if (tokenHash && type && TYPES.includes(type)) {
+  const code = searchParams.get("code");
+  if ((tokenHash && type && TYPES.includes(type)) || code) {
     const supabase = await createClient();
-    const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    const { data, error } = code
+      ? await supabase.auth.exchangeCodeForSession(code)
+      : await supabase.auth.verifyOtp({ type: type!, token_hash: tokenHash! });
     if (!error && data.user) {
       const { data: profile } = await supabase
         .from("profiles")
@@ -47,6 +56,6 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const failed = type === "recovery" ? "/forgot-password?expired=1" : "/login?expired=1";
+  const failed = type === "recovery" || next.startsWith("/reset-password") || /\/reset-password/.test(next) ? "/forgot-password?expired=1" : "/login?expired=1";
   return NextResponse.redirect(new URL(failed, origin));
 }

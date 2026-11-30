@@ -6,7 +6,7 @@ import { redirect } from "@/i18n/navigation";
 import { localizedPath, type Locale } from "@/i18n/routing";
 import { fail, zodFieldErrors, type ActionResult } from "@/lib/action-result";
 import { ACTIVE_AGENCY_COOKIE, ACTIVE_AGENCY_COOKIE_OPTIONS, getVerifiedUser } from "@/lib/auth/session";
-import { siteUrl } from "@/lib/env";
+import { confirmUrl } from "@/lib/env";
 import { slugify, withSuffix } from "@/lib/slug";
 import { LOGO_MAX_BYTES, LOGO_TYPES, type LogoType } from "@/lib/storage";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -115,7 +115,7 @@ export async function signupAction(formData: FormData): Promise<ActionResult> {
     password: v.password,
     options: {
       data: { full_name: v.fullName, phone: v.phone, locale },
-      emailRedirectTo: siteUrl(localizedPath("/dashboard", locale)),
+      emailRedirectTo: confirmUrl(localizedPath("/dashboard", locale)),
     },
   });
 

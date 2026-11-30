@@ -5,7 +5,7 @@ import { getLocale } from "next-intl/server";
 import { localizedPath } from "@/i18n/routing";
 import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result";
 import { redirectAfterLogin } from "@/lib/auth/after-login";
-import { siteUrl } from "@/lib/env";
+import { confirmUrl } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "@/i18n/navigation";
 import {
@@ -64,7 +64,7 @@ export async function magicLinkAction(input: EmailOnlyInput): Promise<ActionResu
   const locale = await getLocale();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
-    options: { shouldCreateUser: false, emailRedirectTo: siteUrl(localizedPath("/dashboard", locale)) },
+    options: { shouldCreateUser: false, emailRedirectTo: confirmUrl(localizedPath("/dashboard", locale)) },
   });
   if (error && authErrorKey(error) === "tooManyRequests") return fail("tooManyRequests");
   return ok();
@@ -77,7 +77,7 @@ export async function forgotPasswordAction(input: EmailOnlyInput): Promise<Actio
   if (!(await rateLimitAll([["emailLinkIp", await clientIp()], ["emailLinkEmail", parsed.data.email]]))) return fail("tooManyRequests");
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: siteUrl("/reset-password"),
+    redirectTo: confirmUrl("/reset-password"),
   });
   if (error && authErrorKey(error) === "tooManyRequests") return fail("tooManyRequests");
   return ok();
