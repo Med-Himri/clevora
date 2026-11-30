@@ -62,7 +62,8 @@ jobs:
         run: npx supabase db push --remote="$PROJECT_REF" -p "$DB_PASSWORD" --dry-run
       - name: Apply migrations to staging
         if: env.SKIP != '1'
-        run: npx supabase db push --remote="$PROJECT_REF" -p "$DB_PASSWORD"
+        # --yes: GitHub cannot answer the confirmation question (the dry run just above shows what is applied)
+        run: npx supabase db push --remote="$PROJECT_REF" -p "$DB_PASSWORD" --yes
 
   production:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.target == 'production')
@@ -89,4 +90,5 @@ jobs:
       - name: Preview
         run: npx supabase db push --remote="$PROJECT_REF" -p "$DB_PASSWORD" --dry-run
       - name: Apply migrations to production
-        run: npx supabase db push --remote="$PROJECT_REF" -p "$DB_PASSWORD"
+        # --yes: GitHub cannot answer the confirmation question (the dry run just above shows what is applied)
+        run: npx supabase db push --remote="$PROJECT_REF" -p "$DB_PASSWORD" --yes
