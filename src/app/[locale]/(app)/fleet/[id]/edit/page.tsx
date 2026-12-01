@@ -37,7 +37,6 @@ export default async function EditVehiclePage({ params }: PageProps<"/[locale]/f
           oil_last_km: v.oil_last_km ?? "",
           oil_last_date: v.oil_last_date ?? "",
           oil_next_km: v.oil_next_km ?? "",
-          gps_device_id: v.gps_device_id ?? "",
         }}
       />
     </>

@@ -669,61 +669,6 @@ export type Database = {
           },
         ];
       };
-      gps_integrations: {
-        Row: {
-          agency_id: string;
-          api_url: string;
-          created_at: string;
-          last_error: string | null;
-          last_ok_at: string | null;
-          provider: string;
-          secret_id: string | null;
-          updated_at: string;
-          updated_by: string | null;
-          username: string | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          agency_id: string;
-          api_url: string;
-          created_at?: string;
-          last_error?: string | null;
-          last_ok_at?: string | null;
-          provider: string;
-          secret_id?: string | null;
-          updated_at?: string;
-          updated_by?: string | null;
-          username?: string | null;
-        };
-        Update: {
-          agency_id?: string;
-          api_url?: string;
-          created_at?: string;
-          last_error?: string | null;
-          last_ok_at?: string | null;
-          provider?: string;
-          secret_id?: string | null;
-          updated_at?: string;
-          updated_by?: string | null;
-          username?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "gps_integrations_agency_id_fkey";
-            columns: ["agency_id"];
-            isOneToOne: true;
-            referencedRelation: "agencies";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "gps_integrations_updated_by_fkey";
-            columns: ["updated_by"];
-            isOneToOne: false;
-            referencedRelation: "profiles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       inspection_damages: {
         Row: {
           agency_id: string;
@@ -1661,6 +1606,90 @@ export type Database = {
           },
         ];
       };
+      vehicle_logbook: {
+        Row: {
+          agency_id: string;
+          charge_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          date: string;
+          ends_on: string | null;
+          id: string;
+          kind: string;
+          km: number | null;
+          note: string | null;
+          provider: string | null;
+          reference: string | null;
+          section: string;
+          updated_at: string;
+          vehicle_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agency_id: string;
+          charge_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          date?: string;
+          ends_on?: string | null;
+          id?: string;
+          kind: string;
+          km?: number | null;
+          note?: string | null;
+          provider?: string | null;
+          reference?: string | null;
+          section: string;
+          updated_at?: string;
+          vehicle_id: string;
+        };
+        Update: {
+          agency_id?: string;
+          charge_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          date?: string;
+          ends_on?: string | null;
+          id?: string;
+          kind?: string;
+          km?: number | null;
+          note?: string | null;
+          provider?: string | null;
+          reference?: string | null;
+          section?: string;
+          updated_at?: string;
+          vehicle_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_logbook_agency_id_charge_id_fkey";
+            columns: ["agency_id", "charge_id"];
+            isOneToOne: false;
+            referencedRelation: "charges";
+            referencedColumns: ["agency_id", "id"];
+          },
+          {
+            foreignKeyName: "vehicle_logbook_agency_id_fkey";
+            columns: ["agency_id"];
+            isOneToOne: false;
+            referencedRelation: "agencies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "vehicle_logbook_agency_id_vehicle_id_fkey";
+            columns: ["agency_id", "vehicle_id"];
+            isOneToOne: false;
+            referencedRelation: "vehicles";
+            referencedColumns: ["agency_id", "id"];
+          },
+          {
+            foreignKeyName: "vehicle_logbook_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       vehicles: {
         Row: {
           agency_id: string;
@@ -1672,7 +1701,6 @@ export type Database = {
           first_registration_date: string | null;
           fuel: string;
           gearbox: string;
-          gps_device_id: string | null;
           id: string;
           insurance_expires_on: string | null;
           insurer: string | null;
@@ -1698,7 +1726,6 @@ export type Database = {
           first_registration_date?: string | null;
           fuel: string;
           gearbox: string;
-          gps_device_id?: string | null;
           id?: string;
           insurance_expires_on?: string | null;
           insurer?: string | null;
@@ -1723,7 +1750,6 @@ export type Database = {
           first_registration_date?: string | null;
           fuel?: string;
           gearbox?: string;
-          gps_device_id?: string | null;
           id?: string;
           insurance_expires_on?: string | null;
           insurer?: string | null;
@@ -1868,8 +1894,6 @@ export type Database = {
       };
       delete_agency: { Args: { p_agency: string; p_confirm_name: string }; Returns: undefined };
       generate_recurring_charges: { Args: { p_agency: string; p_month?: string }; Returns: number };
-      gps_get_secret: { Args: { p_agency: string }; Returns: string };
-      gps_set_secret: { Args: { p_agency: string; p_secret: string }; Returns: undefined };
       has_role: { Args: { p_agency: string; p_roles: string[] }; Returns: boolean };
       invitation_preview: {
         Args: { p_token: string };

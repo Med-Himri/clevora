@@ -27,13 +27,6 @@ export const vehicleSchema = z
     oil_last_km: optionalKm,
     oil_last_date: optionalDate,
     oil_next_km: optionalKm,
-    // The car's GPS box (IMEI or its name on the GPS platform); empty = found by the plate
-    gps_device_id: z
-      .string()
-      .trim()
-      .max(60, { error: "tooLong" })
-      .default("")
-      .transform((v) => v || null),
   })
   .refine((v) => v.oil_next_km === null || v.oil_last_km === null || v.oil_next_km > v.oil_last_km, {
     error: "oilNextAfterLast",

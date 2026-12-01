@@ -1,53 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, buildLogbook, logbookTotals, type LogbookInput } from "./logbook";
+import { buildPapers, buildUpkeep, type LogbookRows } from "./logbook";
 
-const base: LogbookInput = {
-  today: "2026-11-29",
-  vehicle: { created_at: "2025-01-10T09:00:00Z", first_registration_date: "2024-12-20", insurance_expires_on: "2027-01-15", technical_visit_expires_on: "2026-06-01", insurer: "Wafa" },
-  finance: { purchase_date: "2024-12-15", purchase_price: 150000, mode: "credit", down_payment: 30000, monthly_payment: 3000, months: 48, first_payment_on: "2025-01-15", lender: "Banque" },
-  oil: [{ id: "o1", date: "2026-03-01", km: 20000, next_km: 30000, items: ["huile"], note: null }],
-  maintenance: [{ id: "m1", starts_on: "2026-05-02", expected_end_on: null, ended_on: "2026-05-04", reason: "repair", note: "Freins" }],
-  rentals: [
-    { id: "r1", start_at: "2026-10-01T09:00:00Z", end_at: "2026-10-05T09:00:00Z", actual_return_at: "2026-10-05T10:00:00Z", contract_number: "C-1", status: "returned", km_out: 25000, km_in: 25800, client: "Karim", total: 1200, damage_fee: null },
-    { id: "r2", start_at: "2026-11-01T09:00:00Z", end_at: "2026-11-03T09:00:00Z", actual_return_at: null, contract_number: "C-2", status: "cancelled", km_out: null, km_in: null, client: "Sara", total: 0, damage_fee: null },
+const rows: LogbookRows = {
+  today: "2026-12-01",
+  entries: [
+    { id: "a1", section: "admin", kind: "assurance", date: "2026-03-01", ends_on: "2027-02-28", km: null, provider: "Wafa", reference: "P-1", note: null, charge_id: "c1" },
+    { id: "a0", section: "admin", kind: "assurance", date: "2025-03-01", ends_on: "2026-02-28", km: null, provider: "Wafa", reference: "P-0", note: null, charge_id: null },
+    { id: "v1", section: "admin", kind: "visite", date: "2025-06-01", ends_on: "2026-05-31", km: null, provider: null, reference: null, note: null, charge_id: null },
+    { id: "u1", section: "upkeep", kind: "pneus", date: "2026-09-10", ends_on: null, km: 52000, provider: "Pneu Plus", reference: null, note: "4 pneus Michelin", charge_id: "c2" },
   ],
+  oil: [{ id: "o1", date: "2026-10-01", km: 55000, items: ["huile", "courroie"], note: null }],
+  maintenance: [{ id: "m1", starts_on: "2026-05-02", expected_end_on: null, ended_on: "2026-05-04", reason: "panne", note: null }],
   charges: [
-    { id: "c1", date: "2026-01-20", category: "assurance", amount: 4500, note: null },
-    { id: "c2", date: "2026-03-01", category: "vidange", amount: 450, note: null },
-    { id: "c3", date: "2026-04-10", category: "taxe", amount: 700, note: "Vignette" },
-    { id: "c4", date: "2026-05-03", category: "reparation", amount: 900, note: null },
+    { id: "c1", date: "2026-03-01", category: "assurance", amount: 4500, note: null },
+    { id: "c2", date: "2026-09-10", category: "reparation", amount: 2400, note: null },
+    { id: "c3", date: "2026-01-15", category: "taxe", amount: 700, note: "Vignette" },
+    { id: "c4", date: "2026-07-01", category: "reparation", amount: 900, note: "Freins" },
+    { id: "c5", date: "2026-07-02", category: "carburant", amount: 300, note: null },
   ],
 };
 
 describe("cahier de suivi", () => {
-  it("lists everything from the purchase, newest first, coming papers on top", () => {
-    const items = buildLogbook(base);
-    expect(items[0].kind).toBe("creditEnd"); // 2028-12-15
-    expect(items[0].future).toBe(true);
-    expect(items[1].kind).toBe("insuranceDue");
-    expect(items.at(-1)?.kind).toBe("purchase");
-    expect(items.map((i) => i.kind)).toContain("oil");
-    expect(items.filter((i) => i.kind === "charge").map((i) => (i.kind === "charge" ? i.category : ""))).toEqual(["reparation", "taxe", "assurance"]); // vidange charge shown with its vidange
+  it("Administratif: papers du → au, newest first, current / expired / history", () => {
+    const p = buildPapers(rows);
+    expect(p.map((x) => x.key)).toEqual(["e-a1", "c-c3", "e-v1", "e-a0"]);
+    expect(p[0]).toMatchObject({ kind: "assurance", from: "2026-03-01", to: "2027-02-28", amount: 4500, state: "current" });
+    expect(p[1]).toMatchObject({ kind: "taxe", amount: 700, entryId: null }); // vignette paid in Charges
+    expect(p[2]).toMatchObject({ kind: "visite", state: "expired" });
+    expect(p[3]).toMatchObject({ state: "past" });
   });
 
-  it("puts each event in its groups", () => {
-    const items = buildLogbook(base);
-    const tax = items.find((i) => i.kind === "charge" && i.category === "taxe")!;
-    expect(tax.groups).toEqual(["papers", "money"]);
-    expect(items.find((i) => i.kind === "rental")!.groups).toEqual(["rentals"]);
+  it("Entretien: vidanges, upkeep, immobilisations and repairs, newest first; no fuel; no double expense", () => {
+    const u = buildUpkeep(rows);
+    expect(u.map((x) => x.kind)).toEqual(["vidange", "pneus", "reparation", "immobilisation"]);
+    expect(u[0]).toMatchObject({ km: 55000, items: ["huile", "courroie"] });
+    expect(u[1]).toMatchObject({ amount: 2400, provider: "Pneu Plus" });
+    expect(u[3]).toMatchObject({ until: "2026-05-04", reason: "panne" });
   });
 
-  it("without money (staff): no purchase, no credit, no charges", () => {
-    const items = buildLogbook({ ...base, finance: null, charges: null });
-    expect(items.some((i) => i.kind === "purchase" || i.kind === "creditEnd" || i.kind === "charge")).toBe(false);
-  });
-
-  it("totals: rentals (not cancelled), km driven, vidanges, money", () => {
-    expect(logbookTotals(base)).toEqual({ rentals: 1, kmRented: 800, oilChanges: 1, maintenance: 1, revenue: 1200, charges: 6550 });
-  });
-
-  it("adds months on the last day of short months", () => {
-    expect(addMonths("2025-01-31", 1)).toBe("2025-02-28");
-    expect(addMonths("2025-01-15", 47)).toBe("2028-12-15");
+  it("staff: no money at all", () => {
+    const staff = { ...rows, charges: null };
+    expect(buildPapers(staff).every((x) => x.amount === null)).toBe(true);
+    expect(buildUpkeep(staff).some((x) => x.kind === "reparation")).toBe(false);
   });
 });

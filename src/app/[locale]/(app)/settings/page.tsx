@@ -10,8 +10,6 @@ import { logoUrl } from "@/lib/storage";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 import { PreferencesForm } from "../account/account-forms";
-import type { GpsProvider } from "@/lib/gps/providers";
-import { GpsApiForm } from "../gps/components/gps-api-form";
 import { DataSection } from "./components/data-section";
 import { AgencyForm, AlertsForm, AssistantForm, ContractForm, GpsForm, InspectionForm, LegalForm } from "./components/settings-forms";
 
@@ -48,12 +46,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/[locale
     content = <PreferencesForm locale={profile?.preferredLocale ?? "fr"} theme={profile?.preferredTheme ?? "system"} />;
   } else {
     const supabase = await createClient();
-    const [{ data: a }, { data: quota }, { data: gpsApi }] = await Promise.all([
+    const [{ data: a }, { data: quota }] = await Promise.all([
       supabase.from("agencies").select("*").eq("id", agency.id).single(),
       section === "assistant" ? supabase.rpc("ai_quota", { p_agency: agency.id }) : Promise.resolve({ data: null }),
-      section === "gps"
-        ? supabase.from("gps_integrations").select("provider, api_url, username, secret_id, last_ok_at, last_error").eq("agency_id", agency.id).maybeSingle()
-        : Promise.resolve({ data: null }),
     ]);
     if (!a) throw new Error("Agency not found");
     const text = (v: string | null) => v ?? "";
@@ -84,23 +79,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/[locale
       alerts: <AlertsForm values={{ alert_days_before: a.alert_days_before, alert_km_before: a.alert_km_before, alert_roles: a.alert_roles as Array<"admin" | "staff"> }} />,
       assistant: <AssistantForm values={{ ai_enabled: a.ai_enabled }} inPlan={Boolean(quota?.[0]?.plan_allows)} />,
       inspection: <InspectionForm values={{ inspection_enabled: a.inspection_enabled, inspection_mode: a.inspection_mode === "video" ? "video" : "photos" }} />,
-      gps: (
-        <div className="flex flex-col gap-8">
-          <GpsForm values={{ gps_name: text(a.gps_name), gps_url: text(a.gps_url) }} />
-          <div className="border-t pt-6">
-            <GpsApiForm
-              values={{
-                provider: (gpsApi?.provider as GpsProvider | undefined) ?? null,
-                api_url: gpsApi?.api_url ?? "",
-                username: gpsApi?.username ?? "",
-                hasKey: Boolean(gpsApi?.secret_id),
-                lastOkAt: gpsApi?.last_ok_at ?? null,
-                lastError: gpsApi?.last_error ?? null,
-              }}
-            />
-          </div>
-        </div>
-      ),
+      gps: <GpsForm values={{ gps_name: text(a.gps_name), gps_url: text(a.gps_url) }} />,
       data: <DataSection agencyName={a.name} />,
     }[section];
   }

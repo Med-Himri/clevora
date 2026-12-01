@@ -100,10 +100,6 @@ export function VehicleForm({ id, defaults }: { id?: string; defaults: Partial<V
           </Field>
           {text("current_km", t("currentKm"), { inputMode: "numeric", dir: "ltr" })}
           {date("first_registration_date", t("firstRegistration"))}
-          <div className="flex flex-col gap-1 md:col-span-2">
-            {text("gps_device_id", t("gpsDevice"), { dir: "ltr", autoComplete: "off", spellCheck: false, placeholder: "359633100000001" })}
-            <p className="text-sm text-muted-foreground">{t("gpsDeviceHint")}</p>
-          </div>
         </CardContent>
       </Card>
 

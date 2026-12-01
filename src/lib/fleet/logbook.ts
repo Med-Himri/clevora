@@ -1,101 +1,125 @@
 /**
- * Cahier de suivi: everything that happened to one car, from its purchase to
- * today (and the papers coming due), as one list of dated events, newest first.
- * Pure function: the page loads the rows, this puts them in order.
+ * Cahier de suivi (carnet d'entretien) of one car, in two lists, newest first:
+ *  - Administratif: the papers (assurance, visite technique, vignette, carte grise…)
+ *    with « du → au », plus the paper expenses recorded directly in Charges
+ *  - Entretien: vidanges, upkeep lines (pneus, chaîne, freins…), immobilisations,
+ *    plus the repairs recorded directly in Charges
+ * Pure functions: the page loads the rows, these put them in order.
  */
 
-export type LogbookGroup = "rentals" | "upkeep" | "papers" | "money";
-
-export type LogbookEvent =
-  | { kind: "purchase"; date: string; price: number; mode: string; downPayment: number | null; monthly: number | null; months: number | null; lender: string | null }
-  | { kind: "creditEnd"; date: string; done: boolean }
-  | { kind: "registration"; date: string }
-  | { kind: "added"; date: string }
-  | { kind: "oil"; date: string; km: number; nextKm: number | null; items: string[]; note: string | null }
-  | { kind: "maintenance"; date: string; until: string | null; reason: string; note: string | null; open: boolean }
-  | { kind: "rental"; date: string; until: string; contract: string; client: string | null; status: string; kmOut: number | null; kmIn: number | null; total: number | null; damageFee: number | null; reservationId: string }
-  | { kind: "charge"; date: string; category: string; amount: number; note: string | null }
-  | { kind: "insuranceDue"; date: string; insurer: string | null }
-  | { kind: "visitDue"; date: string };
-
-export type LogbookItem = LogbookEvent & { key: string; groups: LogbookGroup[]; future: boolean };
-
-export type LogbookInput = {
-  today: string;
-  vehicle: {
-    created_at: string;
-    first_registration_date: string | null;
-    insurance_expires_on: string | null;
-    technical_visit_expires_on: string | null;
-    insurer: string | null;
-  };
-  finance?: { purchase_date: string; purchase_price: number; mode: string; down_payment: number | null; monthly_payment: number | null; months: number | null; first_payment_on: string | null; lender: string | null } | null;
-  oil: Array<{ id: string; date: string; km: number; next_km: number | null; items: string[]; note: string | null }>;
-  maintenance: Array<{ id: string; starts_on: string; expected_end_on: string | null; ended_on: string | null; reason: string; note: string | null }>;
-  rentals: Array<{ id: string; start_at: string; end_at: string; actual_return_at: string | null; contract_number: string; status: string; km_out: number | null; km_in: number | null; client: string | null; total: number | null; damage_fee: number | null }>;
-  /** Admins only (staff never see money). */
-  charges?: Array<{ id: string; date: string; category: string; amount: number; note: string | null }> | null;
+export type PaperLine = {
+  key: string;
+  kind: string; // assurance | visite | vignette | carte_grise | autre | (from Charges) assurance | visite | taxe
+  from: string;
+  to: string | null;
+  provider: string | null;
+  reference: string | null;
+  note: string | null;
+  amount: number | null;
+  /** The logbook line (can be deleted by admins); null for an expense from Charges */
+  entryId: string | null;
+  state: "current" | "expired" | "past" | "none";
 };
 
-const PAPER_CATEGORIES = new Set(["assurance", "visite", "taxe"]);
+export type UpkeepLine = {
+  key: string;
+  kind: string; // vidange | immobilisation | pneus | courroie | … | (from Charges) reparation
+  date: string;
+  until: string | null;
+  km: number | null;
+  provider: string | null;
+  /** Vidange items (huile, filtres, courroie…) */
+  items: string[];
+  reason: string | null;
+  note: string | null;
+  amount: number | null;
+  entryId: string | null;
+};
 
-/** Adds n months to a yyyy-mm-dd day. */
-export function addMonths(day: string, n: number): string {
-  const [y, m, d] = day.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1 + n, 1));
-  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  date.setUTCDate(Math.min(d, last));
-  return date.toISOString().slice(0, 10);
-}
+export type LogbookRows = {
+  today: string;
+  entries: Array<{ id: string; section: string; kind: string; date: string; ends_on: string | null; km: number | null; provider: string | null; reference: string | null; note: string | null; charge_id: string | null }>;
+  oil: Array<{ id: string; date: string; km: number; items: string[]; note: string | null }>;
+  maintenance: Array<{ id: string; starts_on: string; expected_end_on: string | null; ended_on: string | null; reason: string; note: string | null }>;
+  /** Admins only (staff never see money) */
+  charges: Array<{ id: string; date: string; category: string; amount: number; note: string | null }> | null;
+};
 
-export function buildLogbook(input: LogbookInput): LogbookItem[] {
-  const out: LogbookItem[] = [];
-  const day = (v: string) => v.slice(0, 10);
-  const push = (e: LogbookEvent, key: string, groups: LogbookGroup[]) => out.push({ ...e, key, groups, future: day(e.date) > input.today });
-  const v = input.vehicle;
+const PAPER_CHARGES = new Set(["assurance", "visite", "taxe"]);
+const desc = <T extends { key: string }>(get: (x: T) => string) => (a: T, b: T) => (get(a) < get(b) ? 1 : get(a) > get(b) ? -1 : a.key.localeCompare(b.key));
 
-  if (input.finance) {
-    const f = input.finance;
-    push({ kind: "purchase", date: f.purchase_date, price: f.purchase_price, mode: f.mode, downPayment: f.down_payment, monthly: f.monthly_payment, months: f.months, lender: f.lender }, "purchase", ["money"]);
-    if (f.mode === "credit" && f.first_payment_on && f.months) {
-      const end = addMonths(f.first_payment_on, f.months - 1);
-      push({ kind: "creditEnd", date: end, done: end <= input.today }, "credit-end", ["money"]);
+export function buildPapers(rows: LogbookRows): PaperLine[] {
+  const amountOf = new Map((rows.charges ?? []).map((c) => [c.id, c.amount]));
+  const linked = new Set(rows.entries.map((e) => e.charge_id).filter(Boolean));
+  const lines: PaperLine[] = rows.entries
+    .filter((e) => e.section === "admin")
+    .map((e) => ({
+      key: `e-${e.id}`,
+      kind: e.kind,
+      from: e.date,
+      to: e.ends_on,
+      provider: e.provider,
+      reference: e.reference,
+      note: e.note,
+      amount: e.charge_id ? (amountOf.get(e.charge_id) ?? null) : null,
+      entryId: e.id,
+      state: "none",
+    }));
+  for (const c of rows.charges ?? []) {
+    if (!PAPER_CHARGES.has(c.category) || linked.has(c.id)) continue;
+    lines.push({ key: `c-${c.id}`, kind: c.category, from: c.date, to: null, provider: null, reference: null, note: c.note, amount: c.amount, entryId: null, state: "none" });
+  }
+  lines.sort(desc((x) => x.from));
+  // The newest paper of each kind is « en cours » (or « expiré »); the older ones are history
+  const seen = new Set<string>();
+  for (const l of lines) {
+    if (!l.to) continue;
+    const kind = l.kind === "taxe" ? "vignette" : l.kind;
+    if (seen.has(kind)) l.state = "past";
+    else {
+      seen.add(kind);
+      l.state = l.to >= rows.today ? "current" : "expired";
     }
   }
-  if (v.first_registration_date) push({ kind: "registration", date: v.first_registration_date }, "registration", ["papers"]);
-  push({ kind: "added", date: day(v.created_at) }, "added", []);
-
-  for (const o of input.oil) push({ kind: "oil", date: o.date, km: o.km, nextKm: o.next_km, items: o.items, note: o.note }, `oil-${o.id}`, ["upkeep"]);
-  for (const m of input.maintenance)
-    push({ kind: "maintenance", date: m.starts_on, until: m.ended_on ?? m.expected_end_on, reason: m.reason, note: m.note, open: m.ended_on === null }, `mt-${m.id}`, ["upkeep"]);
-  for (const r of input.rentals)
-    push(
-      { kind: "rental", date: r.start_at, until: r.actual_return_at ?? r.end_at, contract: r.contract_number, client: r.client, status: r.status, kmOut: r.km_out, kmIn: r.km_in, total: r.total, damageFee: r.damage_fee, reservationId: r.id },
-      `rent-${r.id}`,
-      ["rentals"],
-    );
-  for (const c of input.charges ?? []) {
-    // Vidange charges are already shown with their vidange
-    if (c.category === "vidange") continue;
-    push({ kind: "charge", date: c.date, category: c.category, amount: c.amount, note: c.note }, `ch-${c.id}`, PAPER_CATEGORIES.has(c.category) ? ["papers", "money"] : ["upkeep", "money"]);
-  }
-  if (v.insurance_expires_on) push({ kind: "insuranceDue", date: v.insurance_expires_on, insurer: v.insurer }, "insurance-due", ["papers"]);
-  if (v.technical_visit_expires_on) push({ kind: "visitDue", date: v.technical_visit_expires_on }, "visit-due", ["papers"]);
-
-  // Newest first (by full date-time when there is one), coming dates on top
-  return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.key.localeCompare(b.key)));
+  return lines;
 }
 
-/** The totals shown above the list. */
-export function logbookTotals(input: LogbookInput) {
-  const rentals = input.rentals.filter((r) => r.status !== "cancelled");
-  const kms = rentals.map((r) => (r.km_in !== null && r.km_out !== null && r.km_in >= r.km_out ? r.km_in - r.km_out : 0));
-  return {
-    rentals: rentals.length,
-    kmRented: kms.reduce((s, k) => s + k, 0),
-    oilChanges: input.oil.length,
-    maintenance: input.maintenance.length,
-    revenue: rentals.reduce((s, r) => s + (r.total ?? 0), 0),
-    charges: (input.charges ?? []).reduce((s, c) => s + c.amount, 0),
-  };
+export function buildUpkeep(rows: LogbookRows): UpkeepLine[] {
+  const amountOf = new Map((rows.charges ?? []).map((c) => [c.id, c.amount]));
+  const linked = new Set(rows.entries.map((e) => e.charge_id).filter(Boolean));
+  const lines: UpkeepLine[] = [
+    ...rows.oil.map((o) => ({ key: `o-${o.id}`, kind: "vidange", date: o.date, until: null, km: o.km, provider: null, items: o.items, reason: null, note: o.note, amount: null, entryId: null })),
+    ...rows.entries
+      .filter((e) => e.section === "upkeep")
+      .map((e) => ({
+        key: `e-${e.id}`,
+        kind: e.kind,
+        date: e.date,
+        until: null,
+        km: e.km,
+        provider: e.provider,
+        items: [],
+        reason: null,
+        note: e.note,
+        amount: e.charge_id ? (amountOf.get(e.charge_id) ?? null) : null,
+        entryId: e.id,
+      })),
+    ...rows.maintenance.map((m) => ({
+      key: `m-${m.id}`,
+      kind: "immobilisation",
+      date: m.starts_on,
+      until: m.ended_on ?? m.expected_end_on,
+      km: null,
+      provider: null,
+      items: [],
+      reason: m.reason,
+      note: m.note,
+      amount: null,
+      entryId: null,
+    })),
+    ...(rows.charges ?? [])
+      .filter((c) => c.category === "reparation" && !linked.has(c.id))
+      .map((c) => ({ key: `c-${c.id}`, kind: "reparation", date: c.date, until: null, km: null, provider: null, items: [], reason: null, note: c.note, amount: c.amount, entryId: null })),
+  ];
+  return lines.sort(desc((x) => x.date));
 }

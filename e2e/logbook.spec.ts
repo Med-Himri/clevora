@@ -1,41 +1,59 @@
 import { expect, test } from "@playwright/test";
 import { admin, addMember, addVehicle, createTestAgency, expectNoHorizontalScroll, login } from "./helpers";
 
-test("cahier de suivi: a car's whole story (purchase, rentals, vidanges, papers); staff never see money", async ({ page }) => {
+test("cahier de suivi: Administratif (papers du → au) and Entretien; a new insurance becomes the car's; staff see no money", async ({ page }) => {
   const agency = await createTestAgency();
   const staff = await addMember(agency.agencyId, "staff");
-  const carId = await addVehicle(agency.agencyId, { plate: "77777-A-6", brand_model: "Toyota Yaris" });
-  const sb = admin();
-  await sb.from("vehicle_finance").insert({ agency_id: agency.agencyId, vehicle_id: carId, purchase_date: "2025-01-10", purchase_price: 160000, mode: "cash" });
-  await sb.from("oil_changes").insert({ agency_id: agency.agencyId, vehicle_id: carId, date: "2026-02-01", km: 15000, next_km: 25000, items: ["huile", "filtre_huile"] });
-  await sb.from("charges").insert([
-    { agency_id: agency.agencyId, vehicle_id: carId, date: "2026-03-05", category: "taxe", amount: 700, note: "Vignette" },
-    { agency_id: agency.agencyId, vehicle_id: carId, date: "2026-03-10", category: "adblue", amount: 120 },
-  ]);
+  const carId = await addVehicle(agency.agencyId, { plate: "77777-A-6", brand_model: "Volkswagen Golf 4" });
+  await admin().from("oil_changes").insert({ agency_id: agency.agencyId, vehicle_id: carId, date: "2026-02-01", km: 15000, next_km: 25000, items: ["huile", "courroie"] });
 
   await login(page, agency.email, agency.password);
   await page.goto(`/fleet/${carId}`);
   await page.getByTestId("open-logbook").click();
   await page.waitForURL(/\/logbook/);
-  const book = page.getByTestId("logbook");
-  await expect(book.locator("[data-kind=purchase]")).toContainText("Achat de la voiture");
-  await expect(book.locator("[data-kind=purchase]")).toContainText("160 000 MAD");
-  await expect(book.locator("[data-kind=oil]")).toContainText("Vidange à 15 000 km");
-  await expect(book.locator("[data-kind=charge]").filter({ hasText: "Taxe / vignette" })).toContainText("700 MAD");
-  await expect(book.locator("[data-kind=charge]").filter({ hasText: "AdBlue" })).toBeVisible();
+  await expect(page.getByTestId("logbook-identity")).toContainText("Volkswagen Golf 4");
+  await expect(page.getByTestId("logbook-identity")).toContainText("77777-A-6");
+
+  // Administratif: add the insurance (du → au, assureur, n° de police, montant)
+  await page.getByTestId("add-paper").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: "Assurance" }).click();
+  await dialog.getByLabel("Du").fill("2026-11-15");
+  await dialog.getByLabel("Au").fill("2027-11-14");
+  await dialog.getByLabel("Assureur").fill("Wafa Assurance");
+  await dialog.getByLabel("N° de police").fill("POL-555");
+  await dialog.getByLabel("Montant payé (facultatif)").fill("4500");
+  await dialog.getByTestId("logbook-save").click();
+  await expect(page.getByText("Modifications enregistrées.")).toBeVisible();
+  const paper = page.getByTestId("paper-row").filter({ hasText: "POL-555", visible: true });
+  await expect(paper).toContainText("Assurance");
+  await expect(paper).toContainText("15/11/2026");
+  await expect(paper).toContainText("14/11/2027");
+  await expect(paper).toContainText("4 500 MAD");
+  await expect(page.getByTestId("logbook-admin")).toContainText("jusqu'au 14/11/2027");
   await expectNoHorizontalScroll(page);
 
-  // Papiers only
-  await page.getByRole("link", { name: /Papiers/ }).click();
-  await expect(book.locator("[data-kind=oil]")).toHaveCount(0);
-  await expect(book.locator("[data-kind=charge]").filter({ hasText: "Taxe / vignette" })).toBeVisible();
+  // It became the car's insurance (alerts, Assurance page) and an expense in Charges
+  const { data: car } = await admin().from("vehicles").select("insurance_expires_on, insurer, policy_number").eq("id", carId).single();
+  expect(car).toEqual({ insurance_expires_on: "2027-11-14", insurer: "Wafa Assurance", policy_number: "POL-555" });
+  const { data: charges } = await admin().from("charges").select("category, amount").eq("vehicle_id", carId);
+  expect(charges).toEqual([{ category: "assurance", amount: 4500 }]);
 
-  // Staff: the story without money
+  // Entretien: the vidange is there; add new tyres
+  await page.getByTestId("tab-upkeep").click();
+  await expect(page.getByTestId("upkeep-row").filter({ hasText: "Vidange", visible: true })).toContainText("Courroie / chaîne");
+  await page.getByTestId("add-upkeep").click();
+  await dialog.getByRole("radio", { name: "Pneus" }).click();
+  await dialog.getByLabel("Km").fill("52000");
+  await dialog.getByLabel("Note").fill("4 pneus Michelin");
+  await dialog.getByTestId("logbook-save").click();
+  await expect(page.getByTestId("upkeep-row").filter({ hasText: "4 pneus Michelin", visible: true })).toContainText("52 000 km");
+
+  // Staff: same cahier, no amounts, no delete
   await page.context().clearCookies();
   await login(page, staff.email, staff.password);
   await page.goto(`/fleet/${carId}/logbook`);
-  await expect(page.getByTestId("logbook").locator("[data-kind=oil]")).toBeVisible();
-  await expect(page.getByTestId("logbook").locator("[data-kind=purchase], [data-kind=charge]")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Argent/ })).toHaveCount(0);
-  await expect(page.getByTestId("logbook")).not.toContainText("MAD");
+  await expect(page.getByTestId("paper-row").filter({ hasText: "POL-555", visible: true })).toBeVisible();
+  await expect(page.getByTestId("logbook-admin")).not.toContainText("MAD");
+  await expect(page.getByRole("button", { name: /^Supprimer/ })).toHaveCount(0);
 });

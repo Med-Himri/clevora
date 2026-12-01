@@ -389,6 +389,15 @@ begin
          (c_agency, v_today - 40, 'taxe',      v_vehicle[6], 700,  'Vignette (TSAV)',    c_admin),
          (c_agency, v_today - 3,  'reparation', v_vehicle[10], 2500, 'Embrayage (acompte garage)', c_admin);
 
+  -- Cahier de suivi of the first car: papers (du → au) and upkeep
+  insert into public.vehicle_logbook (agency_id, vehicle_id, section, kind, date, ends_on, km, provider, reference, note, created_by) values
+    (c_agency, v_vehicle[1], 'admin',  'assurance', v_today - 400, v_today - 36,  null,  'Wafa Assurance', 'POL-2025-1187', null, c_admin),
+    (c_agency, v_vehicle[1], 'admin',  'assurance', v_today - 35,  v_today + 329, null,  'Wafa Assurance', 'POL-2026-2241', 'Tous risques', c_admin),
+    (c_agency, v_vehicle[1], 'admin',  'visite',    v_today - 120, v_today + 245, null,  'Dekra Rabat',    null,            null, c_admin),
+    (c_agency, v_vehicle[1], 'admin',  'vignette',  v_today - 300, v_today + 65,  null,  null,             null,            'Vignette annuelle', c_admin),
+    (c_agency, v_vehicle[1], 'upkeep', 'pneus',     v_today - 90,  null,          84000, 'Pneu Plus',      null,            '4 pneus Michelin', c_admin),
+    (c_agency, v_vehicle[1], 'upkeep', 'freins',    v_today - 50,  null,          86500, 'Garage Atlas',   null,            'Plaquettes avant', c_admin);
+
   -- Liste noire: someone the agency will not rent to again
   insert into public.blacklist (agency_id, id_type, id_number, full_name, phone, reason, incident_on, details, created_by)
   values (c_agency, 'cin', 'BK999001', 'Rachid Mansouri', '+212600000990', 'accident', v_today - 75,
