@@ -30,7 +30,11 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
     description: t("tagline"),
     applicationName: "Parcolia",
     appleWebApp: { capable: true, title: "Parcolia", statusBarStyle: "default" },
-    icons: { apple: "/icons/apple-touch-icon.png" },
+    // Browser tab: src/app/favicon.ico (added by Next) + this sharper one; phone home screen: apple
+    icons: {
+      icon: [{ url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" }],
+      apple: "/icons/apple-touch-icon.png",
+    },
     formatDetection: { telephone: false },
   };
 }
