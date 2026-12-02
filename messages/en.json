@@ -350,7 +350,7 @@
     "period": "Duration",
     "monthly": "Monthly",
     "yearly": "Yearly",
-    "yearlyHint": "2 months free",
+    "yearlyHint": "15% off the year",
     "current": "Your plan",
     "popular": "Most chosen",
     "perMonth": "/ month",
@@ -1884,7 +1884,7 @@
     "pricingTitle": "Simple prices",
     "pricingBody": "Start free for 14 days, then choose the plan that fits the size of your fleet.",
     "perMonth": "/ month",
-    "orYear": "or yearly:",
+    "orYear": "or yearly (-15%):",
     "plan": {
       "cars": "{count, plural, one {Up to # car} other {Up to # cars}}",
       "carsUnlimited": "Unlimited cars",

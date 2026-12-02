@@ -84,7 +84,7 @@ export default async function PlatformDashboard() {
         <li><StatTile label={t("dashboard.cars")} value={nf(s.vehicles)} hint={t("dashboard.reservations30", { count: s.reservations_30d })} icon={CarIcon} /></li>
       </ul>
 
-      <div className="mb-6 grid gap-4 lg:grid-cols-2">
+      <div className="mb-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardContent className="pt-6">
             <MonthBars title={t("dashboard.collectedByMonth")} data={s.by_month.map((m) => ({ label: monthLabel(m.month), value: Number(m.collected) }))} format={(n) => formatMoney(n)} testId="chart-collected" />
@@ -97,7 +97,7 @@ export default async function PlatformDashboard() {
         </Card>
       </div>
 
-      <div className="mb-6 grid gap-4 lg:grid-cols-2">
+      <div className="mb-6 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -112,12 +112,12 @@ export default async function PlatformDashboard() {
             ) : (
               <ul className="flex flex-col divide-y" data-testid="platform-pending">
                 {(pending ?? []).map((p) => (
-                  <li key={p.id} className="flex flex-col gap-2 py-3 first:pt-0 sm:flex-row sm:items-center">
+                  <li key={p.id} className="flex flex-col gap-2 py-3 first:pt-0 sm:flex-row sm:flex-wrap sm:items-center">
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <Link href={`/platform/agencies/${p.agency?.id}`} className="font-semibold hover:underline">
+                      <Link href={`/platform/agencies/${p.agency?.id}`} className="font-semibold [overflow-wrap:anywhere] hover:underline">
                         {p.agency?.name}
                       </Link>
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
                         {p.plan?.name} ({p.period === "year" ? t("year") : t("month")}) · {t(`methods.${p.method}`)} · <Ltr>{p.reference}</Ltr>
                       </span>
                     </div>
@@ -155,7 +155,7 @@ export default async function PlatformDashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
         <AssistantCheck />
         {usage.length ? (
           <Card data-testid="platform-usage">

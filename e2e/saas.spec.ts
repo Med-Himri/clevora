@@ -5,7 +5,8 @@ test("marketing home: hero, features and the three plans from the database", asy
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Votre agence de location, simplement.");
   await expect(page.getByTestId("marketing-plans").getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3 }) })).toHaveCount(3);
-  await expect(page.getByTestId("marketing-plans")).toContainText("599 MAD");
+  await expect(page.getByTestId("marketing-plans")).toContainText("299 MAD");
+  await expect(page.getByTestId("marketing-plans")).toContainText("3 050 MAD");
   await expectNoHorizontalScroll(page);
   // The Parcolia logo is on the page, and the calls to action look like real buttons
   await expect(page.getByRole("img", { name: "Parcolia" }).first()).toBeVisible();
@@ -30,7 +31,7 @@ test("billing: admin asks for a plan, Parcolia confirms it, the invoice PDF is r
   await expect(page.getByTestId("billing-pending")).toBeVisible();
   const reference = (await page.getByTestId("billing-reference").innerText()).trim();
   expect(reference).toMatch(/^PAR-[0-9A-F]{8}$/);
-  await expect(page.getByTestId("billing-pending")).toContainText("5 990 MAD");
+  await expect(page.getByTestId("billing-pending")).toContainText("3 050 MAD");
 
   // Parcolia staff confirm the transfer in /platform
   const staff = await createPlatformAdmin();

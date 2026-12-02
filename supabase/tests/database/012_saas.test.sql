@@ -16,7 +16,7 @@ select throws_ok($$ select * from public.request_subscription(tests.id('a_agency
 select tests.authenticate_as(tests.id('a_admin'));
 create temp table req as select * from public.request_subscription(tests.id('a_agency'), 'illimite', 'year', 'virement');
 grant select on req to authenticated;
-select is((select amount from req), 9990.00::numeric, 'yearly price of Illimité');
+select is((select amount from req), 5090.00::numeric, 'yearly price of Illimité');
 select matches((select reference from req), '^PAR-[0-9A-F]{8}$', 'a reference to write on the transfer');
 select is((select count(*)::int from public.subscription_payments where agency_id = tests.id('a_agency') and status = 'pending'), 1,
   'the admin sees the pending payment');

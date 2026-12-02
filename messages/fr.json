@@ -350,7 +350,7 @@
     "period": "Durée",
     "monthly": "Mensuel",
     "yearly": "Annuel",
-    "yearlyHint": "2 mois offerts",
+    "yearlyHint": "-15 % sur l'année",
     "current": "Votre forfait",
     "popular": "Le plus choisi",
     "perMonth": "/ mois",
@@ -1884,7 +1884,7 @@
     "pricingTitle": "Des prix simples",
     "pricingBody": "Commencez gratuitement pendant 14 jours, puis choisissez le forfait qui suit la taille de votre parc.",
     "perMonth": "/ mois",
-    "orYear": "ou à l'année :",
+    "orYear": "ou à l'année (-15 %) :",
     "plan": {
       "cars": "{count, plural, one {Jusqu'à # voiture} other {Jusqu'à # voitures}}",
       "carsUnlimited": "Voitures illimitées",
