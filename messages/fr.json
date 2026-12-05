@@ -46,7 +46,7 @@
     "number": "Entrez un nombre (sans lettres).",
     "oilNextAfterLast": "La prochaine vidange doit être après la dernière.",
     "endBeforeStart": "La date de fin doit être après la date de début.",
-    "plateTaken": "Une voiture de votre parc a déjà ce matricule.",
+    "plateTaken": "Cette voiture existe déjà : une voiture de votre parc a ce matricule.",
     "idNumberMin": "Tapez le numéro de la pièce (au moins 3 caractères).",
     "time": "Heure invalide.",
     "chooseCar": "Choisissez une voiture.",
@@ -93,7 +93,7 @@
     "notFound": "Élément introuvable. Actualisez la page.",
     "selfChange": "Vous ne pouvez pas modifier votre propre rôle ou statut.",
     "unknown": "Une erreur est survenue. Réessayez ; si cela continue, contactez le support Parcolia.",
-    "plateTaken": "Une voiture de votre parc a déjà ce matricule.",
+    "plateTaken": "Cette voiture existe déjà : une voiture de votre parc a ce matricule.",
     "vehicleHasHistory": "Cette voiture a des réservations ou des charges : marquez-la comme vendue au lieu de la supprimer.",
     "vehicleInMaintenance": "Cette voiture est en maintenance sur ces dates.",
     "contractNumberTaken": "Ce numéro de contrat existe déjà dans votre agence.",
@@ -667,7 +667,10 @@
       "oilNextKm": "Prochaine vidange (km)",
       "oilHint": "Tapez le kilométrage indiqué par votre garagiste : Parcolia ne suppose aucun intervalle.",
       "cancel": "Annuler",
-      "save": "Enregistrer"
+      "save": "Enregistrer",
+      "exists": "Cette voiture existe déjà dans votre parc",
+      "existsSold": "Cette voiture existe déjà dans votre parc (marquée vendue)",
+      "openExisting": "Voir la voiture"
     },
     "maintenance": {
       "title": "Mettre en maintenance",
@@ -970,7 +973,17 @@
       "carLaterHint": "Au départ, sur le contrat",
       "carLaterNote": "La voiture sera choisie sur le contrat, le jour du départ. Le prix par jour reste celui que vous écrivez ici.",
       "checkoutLater": "Le kilométrage et le carburant seront notés quand la voiture sera choisie.",
-      "carLaterShort": "Voiture à choisir au départ"
+      "carLaterShort": "Voiture à choisir au départ",
+      "priceMode": {
+        "label": "Prix de la location",
+        "normal": "Tarif normal",
+        "perDay": "{price} / jour",
+        "special": "Prix spécial",
+        "specialHint": "Ami, client fidèle… entrez le prix que vous voulez",
+        "total": "Ou prix total",
+        "totalHint": "Pour {count, plural, one {# jour} other {# jours}} : le prix par jour est calculé",
+        "totalNeedsDates": "Choisissez d'abord les dates"
+      }
     },
     "payment": {
       "cash": "Espèces",

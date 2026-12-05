@@ -46,7 +46,7 @@
     "number": "Enter a number (no letters).",
     "oilNextAfterLast": "The next oil change must be after the last one.",
     "endBeforeStart": "The end date must be after the start date.",
-    "plateTaken": "A car in your fleet already has this plate.",
+    "plateTaken": "This car already exists: a car in your fleet has this plate.",
     "idNumberMin": "Type the ID number (at least 3 characters).",
     "time": "Invalid time.",
     "chooseCar": "Choose a car.",
@@ -93,7 +93,7 @@
     "notFound": "Item not found. Refresh the page.",
     "selfChange": "You can't change your own role or status.",
     "unknown": "Something went wrong. Try again; if it keeps happening, contact Parcolia support.",
-    "plateTaken": "A car in your fleet already has this plate.",
+    "plateTaken": "This car already exists: a car in your fleet has this plate.",
     "vehicleHasHistory": "This car has reservations or expenses: mark it as sold instead of deleting it.",
     "vehicleInMaintenance": "This car is in maintenance on these dates.",
     "contractNumberTaken": "This contract number already exists in your agency.",
@@ -667,7 +667,10 @@
       "oilNextKm": "Next oil change (km)",
       "oilHint": "Type the mileage your mechanic gave you: Parcolia never assumes an interval.",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "exists": "This car already exists in your fleet",
+      "existsSold": "This car already exists in your fleet (marked as sold)",
+      "openExisting": "Open the car"
     },
     "maintenance": {
       "title": "Put in maintenance",
@@ -970,7 +973,17 @@
       "carLaterHint": "At departure, on the contract",
       "carLaterNote": "The car will be chosen on the contract on departure day. The daily price stays the one you type here.",
       "checkoutLater": "Mileage and fuel will be noted when the car is chosen.",
-      "carLaterShort": "Car chosen at departure"
+      "carLaterShort": "Car chosen at departure",
+      "priceMode": {
+        "label": "Rental price",
+        "normal": "Normal rate",
+        "perDay": "{price} / day",
+        "special": "Special price",
+        "specialHint": "Friend, loyal client… enter any price you want",
+        "total": "Or total price",
+        "totalHint": "For {count, plural, one {# day} other {# days}}: the price per day is calculated",
+        "totalNeedsDates": "Choose the dates first"
+      }
     },
     "payment": {
       "cash": "Cash",

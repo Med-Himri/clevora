@@ -186,3 +186,17 @@ test("filters, search and staff limits on the demo fleet", async ({ page }) => {
   await page.goto("/fleet/new");
   await page.waitForURL(/\/dashboard/);
 });
+
+test("adding a car that already exists says so right away", async ({ page }) => {
+  const agency = await createTestAgency();
+  const plate = `${Math.floor(10000 + Math.random() * 89999)}-A-1`;
+  await addVehicle(agency.agencyId, { plate, brand_model: "Peugeot 208" });
+  await login(page, agency.email, agency.password);
+  await page.goto("/fleet/new");
+  await page.getByLabel("Matricule").fill(plate.replaceAll("-", " "));
+  const alert = page.getByTestId("plate-exists");
+  await expect(alert).toContainText("Cette voiture existe déjà dans votre parc");
+  await expect(alert).toContainText("Peugeot 208");
+  await expect(alert.getByRole("link", { name: "Voir la voiture" })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+});

@@ -48,6 +48,21 @@ export async function saveVehicleAction(input: VehicleInput, id?: string): Promi
   return ok({ id: data.id });
 }
 
+export type ExistingCar = { id: string; plate: string; brand_model: string; sold: boolean };
+
+/** Is there already a car with this matricule in the agency? (live check in the form) */
+export async function findCarByPlateAction(plate: string, exceptId?: string): Promise<ExistingCar | null> {
+  const norm = plateNorm(String(plate ?? "")).slice(0, 40);
+  if (norm.length < 2) return null;
+  const guard = await requireActionContext({ write: false });
+  if (!guard.ok) return null;
+  const { supabase, agency } = guard.ctx;
+  let query = supabase.from("vehicles").select("id, plate, brand_model, status").eq("agency_id", agency.id).eq("plate_norm", norm);
+  if (exceptId && z.uuid().safeParse(exceptId).success) query = query.neq("id", exceptId);
+  const { data } = await query.limit(1).maybeSingle();
+  return data ? { id: data.id, plate: data.plate, brand_model: data.brand_model, sold: data.status === "sold" } : null;
+}
+
 /** Delete a car (admins). Cars with reservations or charges are kept: mark them as sold instead. */
 export async function deleteVehicleAction(id: string): Promise<ActionResult> {
   if (!z.uuid().safeParse(id).success) return fail("forbidden");

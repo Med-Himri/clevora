@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, ArrowRightIcon, CalendarClockIcon, CarIcon, CheckIcon, FileClockIcon, FuelIcon, ReceiptTextIcon, RotateCcwIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, CalendarClockIcon, CarIcon, CheckIcon, FileClockIcon, FuelIcon, HandCoinsIcon, ReceiptTextIcon, RotateCcwIcon, Trash2Icon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -128,10 +128,23 @@ export function ReservationWizard({
     headingRef.current?.focus();
   }, [step]);
 
+  // Prix spécial (friends, regular clients…): any price, per day or for the whole rental.
+  const [priceModeChoice, setPriceModeChoice] = useState<"normal" | "special" | null>(null);
+  const priceMode: "normal" | "special" = priceModeChoice ?? (car && v.daily_price !== car.daily_rate ? "special" : "normal");
+  const choosePriceMode = (mode: "normal" | "special") => {
+    setPriceModeChoice(mode);
+    if (mode === "normal" && car) {
+      priceTouched.current = false;
+      form.setValue("daily_price", car.daily_rate, { shouldDirty: true });
+    } else {
+      priceTouched.current = true;
+    }
+  };
+
   const pickCar = (c: AvailableCar) => {
     form.setValue("car_later", false, { shouldDirty: true });
     form.setValue("vehicle_id", c.id, { shouldDirty: true });
-    if (!priceTouched.current) form.setValue("daily_price", c.daily_rate);
+    if (!priceTouched.current || priceMode === "normal") form.setValue("daily_price", c.daily_rate);
     if (!reservationId) form.setValue("km_out", c.current_km);
   };
 
@@ -410,22 +423,53 @@ export function ReservationWizard({
             {step === 2 ? (
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field id="daily_price" label={t("dailyPrice")} hint={car ? t("carRate", { price: formatMoney(car.daily_rate) }) : undefined} error={err("daily_price")}>
-                    <Controller
-                      control={form.control}
-                      name="daily_price"
-                      render={({ field }) => (
+                  {car ? (
+                    <div className="flex flex-col gap-2 sm:col-span-2">
+                      <span className="font-semibold">{t("priceMode.label")}</span>
+                      <ChoiceChips
+                        name="price_mode"
+                        label={t("priceMode.label")}
+                        value={priceMode}
+                        onChange={choosePriceMode}
+                        options={[
+                          { value: "normal", label: t("priceMode.normal"), description: <Ltr>{t("priceMode.perDay", { price: formatMoney(car.daily_rate) })}</Ltr>, icon: <CarIcon className="size-4" aria-hidden /> },
+                          { value: "special", label: t("priceMode.special"), description: t("priceMode.specialHint"), icon: <HandCoinsIcon className="size-4" aria-hidden /> },
+                        ]}
+                      />
+                    </div>
+                  ) : null}
+                  {priceMode === "special" || !car ? (
+                    <>
+                      <Field id="daily_price" label={t("dailyPrice")} hint={car ? t("carRate", { price: formatMoney(car.daily_rate) }) : undefined} error={err("daily_price")}>
+                        <Controller
+                          control={form.control}
+                          name="daily_price"
+                          render={({ field }) => (
+                            <MoneyField
+                              id="daily_price"
+                              value={field.value ?? null}
+                              onChange={(n) => {
+                                priceTouched.current = true;
+                                field.onChange(n ?? 0);
+                              }}
+                            />
+                          )}
+                        />
+                      </Field>
+                      <Field id="special_total" label={t("priceMode.total")} hint={days > 0 ? t("priceMode.totalHint", { count: days }) : t("priceMode.totalNeedsDates")}>
                         <MoneyField
-                          id="daily_price"
-                          value={field.value ?? null}
+                          id="special_total"
+                          value={days > 0 ? Math.round(days * (v.daily_price ?? 0) * 100) / 100 : null}
+                          disabled={days === 0}
                           onChange={(n) => {
+                            if (days === 0) return;
                             priceTouched.current = true;
-                            field.onChange(n ?? 0);
+                            form.setValue("daily_price", Math.round(((n ?? 0) / days) * 100) / 100, { shouldDirty: true });
                           }}
                         />
-                      )}
-                    />
-                  </Field>
+                      </Field>
+                    </>
+                  ) : null}
                   <div className="flex flex-col gap-2">
                     <span className="text-sm font-medium">{t("days")}</span>
                     <span className="flex h-11 items-center rounded-lg bg-muted px-3 text-lg font-semibold">{t("daysValue", { count: days })}</span>

@@ -2,10 +2,10 @@
 import type * as React from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SaveIcon } from "lucide-react";
+import { ArrowRightIcon, SaveIcon, TriangleAlertIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useTransition } from "react";
-import { Controller, useForm, type FieldPath } from "react-hook-form";
+import { useEffect, useState, useTransition } from "react";
+import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { StickyActionBar } from "@/components/app/stepper";
@@ -15,8 +15,10 @@ import { ChoiceChips } from "@/components/ui/choice-chips";
 import { Field, fieldAria } from "@/components/ui/field";
 import { DateField, MoneyField, PlateField } from "@/components/ui/fields";
 import { Input } from "@/components/ui/input";
-import { useRouter } from "@/i18n/navigation";
-import { saveVehicleAction } from "../actions";
+import { Ltr } from "@/components/app/ltr";
+import { Alert } from "@/components/ui/alert";
+import { Link, useRouter } from "@/i18n/navigation";
+import { findCarByPlateAction, saveVehicleAction, type ExistingCar } from "../actions";
 import { CATEGORIES, FUELS, GEARBOXES, vehicleSchema, type VehicleInput } from "../schema";
 
 export type VehicleFormValues = VehicleInput;
@@ -35,10 +37,26 @@ export function VehicleForm({ id, defaults }: { id?: string; defaults: Partial<V
   });
   const { errors } = form.formState;
 
+  // « Cette voiture existe déjà » : checked while the matricule is typed, before saving.
+  const plate = useWatch({ control: form.control, name: "plate" });
+  const [existing, setExisting] = useState<ExistingCar | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      const found = plate && plate.trim().length >= 2 ? await findCarByPlateAction(plate, id) : null;
+      if (!cancelled) setExisting(found);
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [plate, id]);
+
   const onSubmit = form.handleSubmit(() =>
     startTransition(async () => {
       const result = await saveVehicleAction(form.getValues(), id);
       if (!result.ok) {
+        if (result.error === "plateTaken") setExisting(await findCarByPlateAction(form.getValues("plate"), id));
         for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
           form.setError(field as FieldPath<VehicleInput>, { message });
         }
@@ -75,6 +93,19 @@ export function VehicleForm({ id, defaults }: { id?: string; defaults: Partial<V
           <Field id="plate" label={t("plate")} error={errors.plate?.message}>
             <Controller control={form.control} name="plate" render={({ field }) => <PlateField id="plate" value={field.value} onChange={field.onChange} onBlur={field.onBlur} aria-invalid={errors.plate ? true : undefined} />} />
           </Field>
+          {existing ? (
+            <Alert variant="danger" data-testid="plate-exists" className="flex-wrap items-center gap-2 md:col-span-2">
+              <TriangleAlertIcon aria-hidden className="size-5 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <strong className="block">{t(existing.sold ? "existsSold" : "exists")}</strong>
+                {existing.brand_model} · <Ltr>{existing.plate}</Ltr>
+              </span>
+              <Link href={`/fleet/${existing.id}`} className="inline-flex min-h-11 items-center gap-1 font-semibold underline">
+                {t("openExisting")}
+                <ArrowRightIcon aria-hidden className="size-4 rtl:rotate-180" />
+              </Link>
+            </Alert>
+          ) : null}
           {text("brand_model", t("brandModel"), { placeholder: "Dacia Logan" })}
           <div className="flex flex-col gap-2 md:col-span-2">
             <span className="text-sm font-medium">{t("category")}</span>

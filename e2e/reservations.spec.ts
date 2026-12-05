@@ -210,3 +210,33 @@ test("car later: book without a car, choose it on the reservation, then start", 
   expect(data).toEqual({ vehicle_id: s.vehicleId, daily_price: 250 });
   await expectNoHorizontalScroll(page);
 });
+
+test("prix spécial: normal rate by default, any price per day or as a total", async ({ page }) => {
+  const s = await setupAgency();
+  await login(page, s.staff.email, s.staff.password);
+  await page.goto("/reservations/new");
+  // Default dates: next hour → tomorrow (1 day)
+  await page.getByTestId("available-cars").getByRole("radio", { name: /Dacia Sandero/ }).click();
+  await goNext(page);
+  await page.getByLabel("Numéro de CIN").fill(s.cin);
+  await expect(page.getByText("Client trouvé : Karim Connu")).toBeVisible();
+  await goNext(page);
+
+  const mode = page.getByRole("radiogroup", { name: "Prix de la location" });
+  await expect(mode.getByRole("radio", { name: /Tarif normal/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("summary-total").first()).toContainText("300 MAD");
+  await expect(page.getByLabel("Prix par jour")).toHaveCount(0);
+
+  await mode.getByRole("radio", { name: /Prix spécial/ }).click();
+  await page.getByLabel("Ou prix total").fill("220");
+  await page.getByLabel("Ou prix total").blur();
+  await expect(page.getByLabel("Prix par jour")).toHaveValue(/220/);
+  await expect(page.getByTestId("summary-total").first()).toContainText("220 MAD");
+  await expectNoHorizontalScroll(page);
+  await goNext(page);
+  await page.getByRole("button", { name: "Enregistrer la réservation" }).click();
+  await page.waitForURL(/\/reservations\/[0-9a-f-]{36}$/);
+  const id = page.url().split("/").pop()!;
+  const { data } = await admin().from("reservations").select("daily_price").eq("id", id).single();
+  expect(data).toEqual({ daily_price: 220 });
+});
