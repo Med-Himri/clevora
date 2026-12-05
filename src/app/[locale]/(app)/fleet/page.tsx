@@ -55,7 +55,7 @@ export default async function FleetPage({
   const supabase = await createClient();
   const [all, usage] = await Promise.all([
     listVehicles(supabase, agency.id),
-    isAdmin ? getVehicleUsage(supabase, agency.id) : null,
+    getVehicleUsage(supabase, agency.id),
   ]);
 
   const active = all.filter((v) => v.status === "active");
@@ -184,9 +184,9 @@ export default async function FleetPage({
             : t("subtitle", { count: active.length })
         }
         action={
-          isAdmin ? (
+          (
             <>
-              <ImportDialog />
+              {isAdmin ? <ImportDialog /> : null}
               {usage?.atLimit ? (
                 <Button size="lg" disabled>
                   <PlusIcon aria-hidden />
@@ -201,7 +201,7 @@ export default async function FleetPage({
                 </Button>
               )}
             </>
-          ) : null
+          )
         }
       />
 
@@ -214,12 +214,14 @@ export default async function FleetPage({
               plan: usage.planName ?? "",
             })}
           </span>
-          <Link
-            href="/billing"
-            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-          >
-            {t("upgrade")}
-          </Link>
+          {isAdmin ? (
+            <Link
+              href="/billing"
+              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+            >
+              {t("upgrade")}
+            </Link>
+          ) : null}
         </Alert>
       ) : null}
 
@@ -245,14 +247,12 @@ export default async function FleetPage({
           title={t("empty.title")}
           description={isAdmin ? t("empty.admin") : t("empty.staff")}
           action={
-            isAdmin ? (
-              <Button size="lg" asChild>
-                <Link href="/fleet/new">
-                  <PlusIcon aria-hidden />
-                  {t("add")}
-                </Link>
-              </Button>
-            ) : null
+            <Button size="lg" asChild>
+              <Link href="/fleet/new">
+                <PlusIcon aria-hidden />
+                {t("add")}
+              </Link>
+            </Button>
           }
         />
       ) : rows.length === 0 ? (

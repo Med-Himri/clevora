@@ -589,7 +589,7 @@
     "empty": {
       "title": "No cars yet",
       "admin": "Add your first car, or import your whole fleet from an Excel file.",
-      "staff": "Ask the admin to add the agency's cars."
+      "staff": "Add the agency's first car."
     },
     "noResult": {
       "title": "No car found",

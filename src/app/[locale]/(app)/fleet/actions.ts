@@ -21,12 +21,12 @@ function vehicleError(error: { code?: string; hint?: string } | null): ReturnTyp
   return fail(dbErrorKey(error));
 }
 
-/** Add or edit a car (admins). */
+/** Add a car (admins and staff) or edit it (admins). */
 export async function saveVehicleAction(input: VehicleInput, id?: string): Promise<ActionResult<{ id: string }>> {
   const parsed = vehicleSchema.safeParse(input);
   if (!parsed.success) return fail("invalidForm", zodFieldErrors(parsed.error.issues));
   if (id && !z.uuid().safeParse(id).success) return fail("forbidden");
-  const guard = await requireActionContext({ roles: ["admin"] });
+  const guard = await requireActionContext({ roles: id ? ["admin"] : ["admin", "staff"] });
   if (!guard.ok) return guard;
   const { supabase, agency } = guard.ctx;
   const values = { ...parsed.data, plate: parsed.data.plate.toUpperCase() };

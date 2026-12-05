@@ -164,9 +164,10 @@ test("import updates existing plates instead of duplicating them", async ({
 test("filters, search and staff limits on the demo fleet", async ({ page }) => {
   await login(page, DEMO.staff.email, DEMO.staff.password);
   await page.goto("/fleet");
+  // Staff can add a car, but not import a file
   await expect(
-    page.getByRole("link", { name: "Ajouter une voiture" }),
-  ).toHaveCount(0);
+    page.getByRole("link", { name: "Ajouter une voiture" }).first(),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Importer" })).toHaveCount(0);
 
   await page.getByRole("link", { name: /^Maintenance/ }).click();
@@ -183,8 +184,24 @@ test("filters, search and staff limits on the demo fleet", async ({ page }) => {
   );
   await expectNoHorizontalScroll(page);
 
+});
+
+test("staff add a car (and the plan limit still applies)", async ({ page }) => {
+  const agency = await createTestAgency();
+  const staff = await addMember(agency.agencyId, "staff");
+  const plate = `${Math.floor(10000 + Math.random() * 89999)}-D-1`;
+  await login(page, staff.email, staff.password);
   await page.goto("/fleet/new");
-  await page.waitForURL(/\/dashboard/);
+  await page.getByLabel("Matricule").fill(plate);
+  await page.getByLabel("Marque et modèle").fill("Kia Picanto");
+  await page.getByRole("radio", { name: "Économique" }).click();
+  await page.getByRole("radio", { name: "Essence" }).click();
+  await page.getByRole("radio", { name: "Manuelle" }).click();
+  await page.getByLabel("Prix par jour").fill("250");
+  await page.getByLabel("Kilométrage actuel").fill("12000");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.waitForURL(/\/fleet\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Kia Picanto" })).toBeVisible();
 });
 
 test("adding a car that already exists says so right away", async ({ page }) => {

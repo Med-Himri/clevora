@@ -28,7 +28,7 @@ select is(tests.count_rows('invitations', 'agency_id', tests.id('a_agency')), 0,
 -- What staff can NOT do
 select is(tests.try_insert('charges', tests.id('a_agency')), '42501', 'staff cannot add a charge');
 select is(tests.update_rows('charges', 'agency_id', tests.id('a_agency')), 0, 'staff cannot change a charge');
-select is(tests.try_insert('vehicles', tests.id('a_agency')), '42501', 'staff cannot add a car');
+
 select is(tests.delete_rows('vehicles', 'agency_id', tests.id('a_agency')), 0, 'staff cannot delete a car');
 select is(tests.delete_rows('reservations', 'agency_id', tests.id('a_agency')), 0, 'staff cannot delete a reservation');
 select is(tests.delete_rows('clients', 'agency_id', tests.id('a_agency')), 0, 'staff cannot delete a client');
@@ -53,6 +53,7 @@ select lives_ok(
   'staff can update km, vidange, assurance and visite of a car');
 select is(tests.try_insert('clients', tests.id('a_agency')), 'ok', 'staff can add a client');
 select is(tests.try_insert('reservations', tests.id('a_agency')), 'ok', 'staff can add a reservation');
+select is(tests.try_insert('vehicles', tests.id('a_agency')), 'ok', 'staff can add a car');
 select is(tests.try_insert('maintenance_periods', tests.id('a_agency')), 'ok', 'staff can put a car in maintenance');
 select is(tests.try_insert('reservation_payments', tests.id('a_agency')), 'ok', 'staff can record a payment');
 select is(tests.update_rows('reservations', 'agency_id', tests.id('a_agency')), 2, 'staff can edit reservations');

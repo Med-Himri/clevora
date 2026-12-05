@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function NewVehiclePage() {
-  const { agency } = await requireRole(["admin"]);
+  const { agency } = await requireRole(["admin", "staff"]);
   const t = await getTranslations("fleet");
   const usage = await getVehicleUsage(await createClient(), agency.id);
   return (
@@ -23,9 +23,11 @@ export default async function NewVehiclePage() {
       {usage.atLimit ? (
         <Alert variant="warning" className="flex-wrap items-center">
           <span className="flex-1">{t("limitReached", { max: usage.max ?? 0, plan: usage.planName ?? "" })}</span>
-          <Link href="/billing" className="inline-flex min-h-11 items-center font-semibold underline">
-            {t("upgrade")}
-          </Link>
+          {agency.role === "admin" ? (
+            <Link href="/billing" className="inline-flex min-h-11 items-center font-semibold underline">
+              {t("upgrade")}
+            </Link>
+          ) : null}
         </Alert>
       ) : (
         <VehicleForm

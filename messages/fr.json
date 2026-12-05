@@ -589,7 +589,7 @@
     "empty": {
       "title": "Aucune voiture pour le moment",
       "admin": "Ajoutez votre première voiture, ou importez tout votre parc depuis un fichier Excel.",
-      "staff": "Demandez à l'administrateur d'ajouter les voitures de l'agence."
+      "staff": "Ajoutez la première voiture de l'agence."
     },
     "noResult": {
       "title": "Aucune voiture trouvée",
