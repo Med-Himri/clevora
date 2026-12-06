@@ -6,6 +6,8 @@ import { z } from "zod";
 import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result";
 import { dbErrorKey, requireActionContext } from "@/lib/auth/action";
 import { financeSchema, type FinanceInput } from "@/lib/fleet/finance";
+import { readSchedule, type ScheduleFields } from "@/lib/ai/schedule";
+import { rateLimit } from "@/lib/rate-limit";
 import { importedVehicleSchema, type ImportedVehicle } from "@/lib/fleet/import";
 import { dayKey, formatDateTime, plateNorm } from "@/lib/format";
 import { maintenanceSchema, vehicleSchema, type MaintenanceInput, type VehicleInput } from "./schema";
@@ -219,18 +221,38 @@ export async function importVehiclesAction(rows: ImportedVehicle[]): Promise<Act
   return ok(result);
 }
 
-/** Achat et crédit of a car: admins only (RLS checks it again). */
-export async function saveFinanceAction(vehicleId: string, input: FinanceInput): Promise<ActionResult> {
+/** Where the tableau d'amortissement of a car may live (admin-only "charges" folder). */
+function schedulePrefix(agencyId: string, vehicleId: string) {
+  return `${agencyId}/charges/credit/${vehicleId}/`;
+}
+function validSchedulePath(path: string, agencyId: string, vehicleId: string) {
+  return path.startsWith(schedulePrefix(agencyId, vehicleId)) && !path.includes("..") && path.length <= 300 && /\.(jpg|png|webp|pdf)$/.test(path);
+}
+
+/**
+ * Achat et crédit of a car: admins only (RLS checks it again).
+ * schedulePath: the tableau d'amortissement already uploaded by the browser
+ * (undefined = keep the current one, null = remove it).
+ */
+export async function saveFinanceAction(vehicleId: string, input: FinanceInput, schedulePath?: string | null): Promise<ActionResult> {
   if (!z.uuid().safeParse(vehicleId).success) return fail("forbidden");
   const parsed = financeSchema.safeParse(input);
   if (!parsed.success) return fail("invalidForm", zodFieldErrors(parsed.error.issues));
   const guard = await requireActionContext({ roles: ["admin"] });
   if (!guard.ok) return guard;
   const { supabase, agency } = guard.ctx;
+  if (typeof schedulePath === "string" && !validSchedulePath(schedulePath, agency.id, vehicleId)) return fail("forbidden");
+  const { data: before } = await supabase.from("vehicle_finance").select("schedule_path").eq("agency_id", agency.id).eq("vehicle_id", vehicleId).maybeSingle();
   const { error } = await supabase
     .from("vehicle_finance")
-    .upsert({ agency_id: agency.id, vehicle_id: vehicleId, ...parsed.data }, { onConflict: "agency_id,vehicle_id" });
+    .upsert(
+      { agency_id: agency.id, vehicle_id: vehicleId, ...parsed.data, ...(schedulePath !== undefined ? { schedule_path: schedulePath } : {}) },
+      { onConflict: "agency_id,vehicle_id" },
+    );
   if (error) return fail(dbErrorKey(error));
+  if (schedulePath !== undefined && before?.schedule_path && before.schedule_path !== schedulePath) {
+    await supabase.storage.from("agency-docs").remove([before.schedule_path]);
+  }
   refresh(vehicleId);
   revalidatePath("/[locale]/statistics", "page");
   return ok();
@@ -241,11 +263,41 @@ export async function deleteFinanceAction(vehicleId: string): Promise<ActionResu
   const guard = await requireActionContext({ roles: ["admin"] });
   if (!guard.ok) return guard;
   const { supabase, agency } = guard.ctx;
-  const { error } = await supabase.from("vehicle_finance").delete().eq("agency_id", agency.id).eq("vehicle_id", vehicleId);
+  const { data, error } = await supabase.from("vehicle_finance").delete().eq("agency_id", agency.id).eq("vehicle_id", vehicleId).select("schedule_path");
   if (error) return fail(dbErrorKey(error));
+  const files = (data ?? []).map((r) => r.schedule_path).filter((x): x is string => Boolean(x));
+  if (files.length) await supabase.storage.from("agency-docs").remove(files);
   refresh(vehicleId);
   revalidatePath("/[locale]/statistics", "page");
   return ok();
+}
+
+/** Read a tableau d'amortissement photo just uploaded: the credit fields to fill in. */
+export async function readScheduleAction(vehicleId: string, path: string): Promise<ActionResult<ScheduleFields>> {
+  if (!z.uuid().safeParse(vehicleId).success) return fail("forbidden");
+  const guard = await requireActionContext({ roles: ["admin"] });
+  if (!guard.ok) return guard;
+  const { supabase, agency } = guard.ctx;
+  if (!validSchedulePath(path, agency.id, vehicleId) || path.endsWith(".pdf")) return fail("forbidden");
+  if (!(await rateLimit("assistant", agency.id))) return fail("scheduleBusy");
+  const { data: file, error } = await supabase.storage.from("agency-docs").download(path);
+  if (error || !file) return fail("notFound");
+  const result = await readSchedule(new Uint8Array(await file.arrayBuffer()), file.type || "image/jpeg");
+  if (!result.ok) return fail(result.error === "busy" ? "scheduleBusy" : result.error === "unreadable" ? "scheduleUnreadable" : "scheduleUnavailable");
+  return ok(result.fields);
+}
+
+/** Short-lived link to open the tableau d'amortissement of a car. */
+export async function scheduleUrlAction(vehicleId: string): Promise<ActionResult<string>> {
+  if (!z.uuid().safeParse(vehicleId).success) return fail("forbidden");
+  const guard = await requireActionContext({ roles: ["admin"], write: false });
+  if (!guard.ok) return guard;
+  const { supabase, agency } = guard.ctx;
+  const { data: row } = await supabase.from("vehicle_finance").select("schedule_path").eq("agency_id", agency.id).eq("vehicle_id", vehicleId).maybeSingle();
+  if (!row?.schedule_path) return fail("notFound");
+  const { data, error } = await supabase.storage.from("agency-docs").createSignedUrl(row.schedule_path, 300);
+  if (error || !data) return fail("notFound");
+  return ok(data.signedUrl);
 }
 
 export type BulkVehicleResult = { deleted: number; kept: Array<{ id: string; label: string }> };

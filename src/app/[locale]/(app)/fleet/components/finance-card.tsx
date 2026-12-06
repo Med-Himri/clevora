@@ -8,9 +8,10 @@ import { summarize, type FinanceInput, type Profitability } from "@/lib/fleet/fi
 import { formatDate, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FinanceDialog } from "./finance-dialog";
+import { ScheduleOpen } from "./schedule-open";
 
 /** Car page (admins): purchase, credit progress and whether the car pays for itself. */
-export async function FinanceCard({ vehicleId, label, row }: { vehicleId: string; label: string; row: Profitability | null }) {
+export async function FinanceCard({ vehicleId, label, row, schedulePath }: { vehicleId: string; label: string; row: Profitability | null; schedulePath: string | null }) {
   const t = await getTranslations("fleet.finance");
   const defaults: FinanceInput | null = row
     ? {
@@ -39,7 +40,7 @@ export async function FinanceCard({ vehicleId, label, row }: { vehicleId: string
           <BanknoteIcon className="size-5 text-muted-foreground" aria-hidden />
           {t("title")}
         </CardTitle>
-        <FinanceDialog vehicleId={vehicleId} label={label} defaults={defaults} />
+        <FinanceDialog vehicleId={vehicleId} label={label} defaults={defaults} schedulePath={schedulePath} />
       </CardHeader>
       <CardContent>
         {!row || !s ? (
@@ -58,6 +59,7 @@ export async function FinanceCard({ vehicleId, label, row }: { vehicleId: string
                       {line(t("creditPerMonth"), <Ltr>{formatMoney(row.monthly_payment ?? 0)}</Ltr>)}
                       {line(t("paidMonths"), <Ltr>{`${row.months_paid} / ${row.months}`}</Ltr>)}
                       {line(t("creditLeft"), <Ltr>{formatMoney(row.credit_left)}</Ltr>, true)}
+                      {line(t("schedule.title"), schedulePath ? <ScheduleOpen vehicleId={vehicleId} /> : <span className="text-muted-foreground">{t("schedule.none")}</span>)}
                     </>
                   )}
               </dl>

@@ -121,7 +121,10 @@
     "refundTooHigh": "La caution rendue dépasse ce qui reste après les frais de dégâts.",
     "alreadyBlacklisted": "Cette personne est déjà sur la liste noire.",
     "clientBlacklisted": "Ce client est sur la liste noire : la réservation est refusée. Un administrateur peut le retirer de la liste noire.",
-    "databaseOutdated": "Cette fonction n'est pas encore activée sur le serveur (base de données pas à jour). Contactez le support Parcolia."
+    "databaseOutdated": "Cette fonction n'est pas encore activée sur le serveur (base de données pas à jour). Contactez le support Parcolia.",
+    "scheduleBusy": "La lecture automatique est occupée : réessayez dans une minute, ou remplissez les chiffres vous-même.",
+    "scheduleUnreadable": "Le tableau n'a pas pu être lu : prenez une photo plus nette, à plat et bien éclairée, ou remplissez les chiffres vous-même.",
+    "scheduleUnavailable": "La lecture automatique n'est pas disponible : le fichier est gardé, remplissez les chiffres vous-même."
   },
   "notices": {
     "passwordUpdated": "Mot de passe modifié.",
@@ -800,7 +803,22 @@
       "revenueSince": "Revenus des locations",
       "chargesSince": "Charges de la voiture",
       "creditPaid": "Crédit déjà payé (apport + mensualités)",
-      "paidCash": "Prix payé comptant"
+      "paidCash": "Prix payé comptant",
+      "schedule": {
+        "title": "Tableau d'amortissement",
+        "hint": "Prenez en photo le tableau de la banque ou de Wafasalaf : la mensualité, le nombre de mois, la 1re échéance et l'organisme sont remplis pour vous. Vérifiez puis enregistrez. Un PDF est aussi accepté (gardé, sans lecture).",
+        "choose": "Ajouter le tableau (photo ou PDF)",
+        "replace": "Changer le fichier",
+        "reading": "Lecture du tableau…",
+        "remove": "Retirer le tableau",
+        "saved": "Tableau enregistré",
+        "read": "Tableau lu : vérifiez les chiffres puis enregistrez",
+        "addedPdf": "PDF ajouté : remplissez les chiffres puis enregistrez",
+        "wrongType": "Choisissez une photo ou un PDF",
+        "tooBig": "Fichier trop lourd (10 Mo au plus)",
+        "open": "Voir le tableau",
+        "none": "Aucun"
+      }
     },
     "bulk": {
       "select": "Sélectionner {car}",

@@ -42,6 +42,9 @@ export default async function VehicleDetailPage({ params }: PageProps<"/[locale]
 
   // Achat et crédit (admins only: the function refuses staff)
   const finance = isAdmin ? ((await getProfitability(supabase, agency.id)).find((p) => p.vehicle_id === v.id) ?? null) : null;
+  const schedulePath = finance
+    ? ((await supabase.from("vehicle_finance").select("schedule_path").eq("agency_id", agency.id).eq("vehicle_id", v.id).maybeSingle()).data?.schedule_path ?? null)
+    : null;
   // Inspection turned on: the car's damages as last seen
   const known = agency.inspection.enabled ? await getKnownDamages(supabase, agency.id, v.id) : null;
   const { data: alertCfg } = await supabase.from("agencies").select("alert_days_before, alert_km_before").eq("id", agency.id).single();
@@ -245,7 +248,7 @@ export default async function VehicleDetailPage({ params }: PageProps<"/[locale]
             </CardContent>
           </Card>
         ) : null}
-        {isAdmin ? <FinanceCard vehicleId={v.id} label={label} row={finance} /> : null}
+        {isAdmin ? <FinanceCard vehicleId={v.id} label={label} row={finance} schedulePath={schedulePath} /> : null}
       </div>
 
       {v.status === "sold" ? null : (

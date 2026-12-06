@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 import { addMember, addVehicle, admin, createTestAgency, expectNoHorizontalScroll, login, uid } from "./helpers";
 
 function monthsAgo(n: number): string {
@@ -67,4 +68,43 @@ test("Achat et crédit: the admin records a credit; the car page and Statistique
   await page.goto(`/fleet/${id}`);
   await expect(page.getByRole("heading", { name: "Dacia Jogger" }).first()).toBeVisible();
   await expect(page.getByTestId("finance-card")).toHaveCount(0);
+});
+
+test("tableau d'amortissement: a photo fills the credit, the file is kept for admins only", async ({ page }) => {
+  const agency = await createTestAgency();
+  const staff = await addMember(agency.agencyId, "staff");
+  const id = await addVehicle(agency.agencyId, { plate: `T${uid().slice(-5).toUpperCase()}-A-6`, brand_model: "Dacia Jogger", daily_rate: 400 });
+  await login(page, agency.email, agency.password);
+  await page.goto(`/fleet/${id}`);
+  await page.getByTestId("finance-card").getByRole("button", { name: "Ajouter l'achat" }).click();
+  const dialog = page.getByTestId("finance-dialog");
+  await expect(dialog.getByTestId("schedule-box")).toContainText("Tableau d'amortissement");
+  // The test AI answers like the Wafasalaf schedule: 36 × 6 213 MAD from 10/06/2025
+  await dialog.getByLabel("Ajouter le tableau (photo ou PDF)").setInputFiles("e2e/fixtures/car-photo.jpg");
+  await expect(page.getByText("Tableau lu : vérifiez les chiffres puis enregistrez")).toBeVisible();
+  await expect(dialog.getByLabel("Nombre de mois")).toHaveValue("36");
+  await expect(dialog.getByLabel("Organisme (facultatif)")).toHaveValue("Wafasalaf");
+  await expect(dialog.getByLabel("Crédit par mois", { exact: true })).toHaveValue(/6\s213/);
+  await expect(dialog.getByTestId("schedule-name")).toContainText("car-photo.jpg");
+  await expectNoHorizontalScroll(page);
+  await dialog.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByText("Achat et crédit enregistrés.")).toBeVisible();
+
+  const card = page.getByTestId("finance-card");
+  await expect(card.getByTestId("schedule-open")).toBeVisible();
+  const { data: fin } = await admin().from("vehicle_finance").select("months, monthly_payment, first_payment_on, schedule_path").eq("vehicle_id", id).single();
+  expect(fin).toMatchObject({ months: 36, monthly_payment: 6213, first_payment_on: "2025-06-10" });
+  expect(fin!.schedule_path).toMatch(new RegExp(`^${agency.agencyId}/charges/credit/${id}/\\d+\\.jpg$`));
+
+  // The file opens for the admin…
+  const popup = page.waitForEvent("popup");
+  await card.getByTestId("schedule-open").click();
+  expect((await popup).url()).toContain("/storage/v1/object/sign/agency-docs/");
+
+  // …but staff cannot download it (money: admin-only folder)
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  const { error: signIn } = await sb.auth.signInWithPassword({ email: staff.email, password: staff.password });
+  expect(signIn).toBeNull();
+  const { data: file } = await sb.storage.from("agency-docs").download(fin!.schedule_path!);
+  expect(file).toBeNull();
 });

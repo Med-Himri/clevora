@@ -121,7 +121,10 @@
     "refundTooHigh": "The deposit given back is more than what is left after the damage fee.",
     "alreadyBlacklisted": "This person is already on the blacklist.",
     "clientBlacklisted": "This client is on the blacklist: the reservation is refused. An admin can remove them from the blacklist.",
-    "databaseOutdated": "This feature is not switched on on the server yet (database not up to date). Contact Parcolia support."
+    "databaseOutdated": "This feature is not switched on on the server yet (database not up to date). Contact Parcolia support.",
+    "scheduleBusy": "Automatic reading is busy: try again in a minute, or fill in the numbers yourself.",
+    "scheduleUnreadable": "The schedule could not be read: take a sharper, flat, well-lit photo, or fill in the numbers yourself.",
+    "scheduleUnavailable": "Automatic reading is not available: the file is kept, fill in the numbers yourself."
   },
   "notices": {
     "passwordUpdated": "Password changed.",
@@ -800,7 +803,22 @@
       "revenueSince": "Rental revenue",
       "chargesSince": "Car charges",
       "creditPaid": "Credit already paid (down payment + instalments)",
-      "paidCash": "Price paid cash"
+      "paidCash": "Price paid cash",
+      "schedule": {
+        "title": "Amortization schedule",
+        "hint": "Take a photo of the bank's or Wafasalaf's schedule: monthly payment, number of months, first due date and lender are filled in for you. Check, then save. A PDF is also accepted (kept, not read).",
+        "choose": "Add the schedule (photo or PDF)",
+        "replace": "Change the file",
+        "reading": "Reading the schedule…",
+        "remove": "Remove the schedule",
+        "saved": "Schedule saved",
+        "read": "Schedule read: check the numbers, then save",
+        "addedPdf": "PDF added: fill in the numbers, then save",
+        "wrongType": "Choose a photo or a PDF",
+        "tooBig": "File too big (10 MB max)",
+        "open": "Open the schedule",
+        "none": "None"
+      }
     },
     "bulk": {
       "select": "Select {car}",

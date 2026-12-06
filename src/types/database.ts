@@ -1555,6 +1555,7 @@ export type Database = {
           months: number | null;
           purchase_date: string;
           purchase_price: number;
+          schedule_path: string | null;
           updated_at: string;
           vehicle_id: string;
         };
@@ -1571,6 +1572,7 @@ export type Database = {
           months?: number | null;
           purchase_date: string;
           purchase_price: number;
+          schedule_path?: string | null;
           updated_at?: string;
           vehicle_id: string;
         };
@@ -1586,6 +1588,7 @@ export type Database = {
           months?: number | null;
           purchase_date?: string;
           purchase_price?: number;
+          schedule_path?: string | null;
           updated_at?: string;
           vehicle_id?: string;
         };

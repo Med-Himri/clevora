@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PencilIcon, PlusIcon, SaveIcon, Trash2Icon } from "lucide-react";
+import { FileTextIcon, LoaderIcon, PencilIcon, PlusIcon, SaveIcon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
@@ -16,14 +16,27 @@ import { DateField, MoneyField } from "@/components/ui/fields";
 import { Input } from "@/components/ui/input";
 import { financeSchema, type FinanceInput } from "@/lib/fleet/finance";
 import { formatMoney } from "@/lib/format";
-import { deleteFinanceAction, saveFinanceAction } from "../actions";
+import { createClient } from "@/lib/supabase/browser";
+import { deleteFinanceAction, readScheduleAction, saveFinanceAction } from "../actions";
 
 /** "Achat et crédit" of a car (admins). */
-export function FinanceDialog({ vehicleId, label, defaults }: { vehicleId: string; label: string; defaults: FinanceInput | null }) {
+/** Phone photos are big: a sharp JPEG of 2000 px is enough to read every line. */
+async function shrink(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  img.close();
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("jpeg"))), "image/jpeg", 0.85));
+}
+
+export function FinanceDialog({ vehicleId, label, defaults, schedulePath }: { vehicleId: string; label: string; defaults: FinanceInput | null; schedulePath: string | null }) {
   const t = useTranslations("fleet.finance");
   const tc = useTranslations("common");
   const te = useTranslations("errors");
-  const { writable } = useAgency();
+  const { writable, id: agencyId } = useAgency();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const form = useForm<FinanceInput, unknown, z.output<typeof financeSchema>>({
@@ -32,11 +45,50 @@ export function FinanceDialog({ vehicleId, label, defaults }: { vehicleId: strin
   });
   const { errors } = form.formState;
   const [mode, monthly, months, down] = useWatch({ control: form.control, name: ["mode", "monthly_payment", "months", "down_payment"] });
+  // Tableau d'amortissement: uploaded as soon as it is chosen, read by the AI (photos), saved with the credit.
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [schedule, setSchedule] = useState<{ path: string | null; name: string | null }>({ path: schedulePath, name: null });
+  const [reading, setReading] = useState(false);
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    const pdf = file.type === "application/pdf";
+    if (!pdf && !file.type.startsWith("image/")) return void toast.error(t("schedule.wrongType"));
+    setReading(true);
+    try {
+      const body = pdf ? file : await shrink(file);
+      if (body.size > 10 * 1024 * 1024) return void toast.error(t("schedule.tooBig"));
+      const path = `${agencyId}/charges/credit/${vehicleId}/${Date.now()}.${pdf ? "pdf" : "jpg"}`;
+      const { error } = await createClient().storage.from("agency-docs").upload(path, body, { contentType: pdf ? "application/pdf" : "image/jpeg" });
+      if (error) return void toast.error(te("unknown"));
+      setSchedule({ path, name: file.name });
+      if (pdf) return void toast.success(t("schedule.addedPdf"));
+      const r = await readScheduleAction(vehicleId, path);
+      if (!r.ok) return void toast.warning(te(r.error));
+      const f = r.data;
+      form.setValue("mode", "credit", { shouldDirty: true });
+      if (f.monthly_payment) form.setValue("monthly_payment", f.monthly_payment, { shouldDirty: true });
+      if (f.months) form.setValue("months", f.months, { shouldDirty: true });
+      if (f.first_payment_on) form.setValue("first_payment_on", f.first_payment_on, { shouldDirty: true });
+      if (f.lender) form.setValue("lender", f.lender, { shouldDirty: true });
+      if (f.financed && !form.getValues("purchase_price")) form.setValue("purchase_price", f.financed, { shouldDirty: true });
+      if (f.first_payment_on && !form.getValues("purchase_date")) {
+        const [y, m] = f.first_payment_on.split("-").map(Number);
+        form.setValue("purchase_date", `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}-${f.first_payment_on.slice(8)}`, { shouldDirty: true });
+      }
+      toast.success(t("schedule.read"));
+    } catch {
+      toast.error(te("unknown"));
+    } finally {
+      setReading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
   const creditTotal = mode === "credit" && monthly && months ? (down ?? 0) + monthly * months : null;
 
   const onSubmit = form.handleSubmit(() =>
     startTransition(async () => {
-      const r = await saveFinanceAction(vehicleId, form.getValues());
+      const r = await saveFinanceAction(vehicleId, form.getValues(), schedule.path !== schedulePath ? schedule.path : undefined);
       if (!r.ok) {
         for (const [k, v] of Object.entries(r.fieldErrors ?? {})) form.setError(k as keyof FinanceInput, { message: v });
         return void toast.error(te(r.error));
@@ -75,6 +127,36 @@ export function FinanceDialog({ vehicleId, label, defaults }: { vehicleId: strin
             <DialogDescription>{label}</DialogDescription>
           </DialogHeader>
           <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
+            <div className="flex flex-col gap-2 rounded-xl border-2 border-dashed p-3 sm:col-span-2" data-testid="schedule-box">
+              <span className="flex items-center gap-2 font-semibold">
+                <FileTextIcon className="size-5 text-muted-foreground" aria-hidden />
+                {t("schedule.title")}
+              </span>
+              <p className="text-sm text-muted-foreground">{t("schedule.hint")}</p>
+              <input
+                ref={fileInput}
+                id="fin-schedule"
+                type="file"
+                accept="image/*,application/pdf"
+                className="sr-only"
+                aria-label={t("schedule.choose")}
+                onChange={(e) => void onFile(e.target.files?.[0])}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant={schedule.path ? "outline" : "default"} disabled={reading} onClick={() => fileInput.current?.click()}>
+                  {reading ? <LoaderIcon className="animate-spin" aria-hidden /> : <UploadIcon aria-hidden />}
+                  {reading ? t("schedule.reading") : schedule.path ? t("schedule.replace") : t("schedule.choose")}
+                </Button>
+                {schedule.path ? (
+                  <>
+                    <span className="min-w-0 truncate text-sm" data-testid="schedule-name">{schedule.name ?? t("schedule.saved")}</span>
+                    <Button type="button" variant="ghost" size="icon" aria-label={t("schedule.remove")} onClick={() => setSchedule({ path: null, name: null })}>
+                      <XIcon aria-hidden />
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            </div>
             <Field id="fin-date" label={t("purchaseDate")} error={errors.purchase_date?.message}>
               <Controller control={form.control} name="purchase_date" render={({ field }) => <DateField value={field.value} onChange={field.onChange} onBlur={field.onBlur} {...fieldAria("fin-date", errors.purchase_date?.message)} />} />
             </Field>
