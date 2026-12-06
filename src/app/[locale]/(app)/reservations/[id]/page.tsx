@@ -199,6 +199,11 @@ export default async function ReservationPage({ params, searchParams }: PageProp
             <dl className="flex flex-col divide-y text-sm">
               <Row label={tc("fields.days")}><Ltr>{totals.days} × {formatMoney(r.daily_price)}</Ltr></Row>
               {r.delivery ? <Row label={tc("fields.deliveryFee")}><Ltr>{formatMoney(r.delivery_fee)}</Ltr></Row> : null}
+              {Number(r.late_fee) > 0 ? (
+                <Row label={t("lateFee")}>
+                  <Ltr>{formatMoney(r.late_fee)}</Ltr>
+                </Row>
+              ) : null}
               {Number(r.damage_fee) > 0 ? (
                 <Row label={t("damageFee")}>
                   <Ltr>{formatMoney(r.damage_fee)}</Ltr>

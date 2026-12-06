@@ -73,7 +73,7 @@ export async function getVehicle(supabase: ServerSupabase, agencyId: string, id:
     isAdmin
       ? supabase
           .from("reservations")
-          .select("start_at, end_at, actual_return_at, status, daily_price, delivery_fee")
+          .select("start_at, end_at, actual_return_at, status, daily_price, delivery_fee, billed_days, late_fee")
           .eq("agency_id", agencyId)
           .eq("vehicle_id", id)
           .neq("status", "cancelled")

@@ -1045,7 +1045,8 @@
       "call": "Appeler",
       "seeContract": "Voir le contrat",
       "inspection": "Inspection",
-      "damageFee": "Frais de dégâts"
+      "damageFee": "Frais de dégâts",
+      "lateFee": "Retard (heures)"
     },
     "actions": {
       "signed": "Contrat marqué comme signé.",
@@ -1121,7 +1122,28 @@
       "damageRefund": "Caution à rendre : {amount}",
       "damageStillOwed": "La caution ne suffit pas : le client doit encore {amount}",
       "damageAmountMissing": "Indiquez le montant des dégâts, ou répondez Non.",
-      "damageOverFranchise": "Les frais de dégâts ne peuvent pas dépasser la franchise ({amount})."
+      "damageOverFranchise": "Les frais de dégâts ne peuvent pas dépasser la franchise ({amount}).",
+      "late": {
+        "title": "Retour en retard de {duration}",
+        "hours": "{count, plural, one {# heure} other {# heures}}",
+        "daysHours": "{days, plural, one {# jour} other {# jours}} et {hours, plural, one {# heure} other {# heures}}",
+        "planned": "Retour prévu le",
+        "question": "Que paie le client pour le retard ?",
+        "none": "Rien",
+        "noneHint": "Retard offert : prix du contrat seulement",
+        "byHours": "Les heures",
+        "byHoursHint": "Un prix par heure de retard",
+        "byDays": "Des jours",
+        "byDaysHint": "{price} par jour en plus",
+        "hoursLabel": "Heures de retard",
+        "hourPrice": "Prix par heure",
+        "daysLabel": "Jours en plus",
+        "added": "Retard : {amount} ajouté au reste à payer",
+        "nothing": "Aucun supplément pour le retard",
+        "choose": "Le client est en retard : choisissez ce qu'il paie pour le retard (Rien, Les heures ou Des jours).",
+        "hoursMissing": "Entrez le nombre d'heures et le prix par heure.",
+        "daysMissing": "Entrez le nombre de jours en plus."
+      }
     },
     "bulk": {
       "select": "Sélectionner {contract} · {client}",
@@ -1220,7 +1242,8 @@
       "equipment": "Équipements",
       "documents": "Documents remis",
       "notes": "Observations",
-      "damageFee": "Frais de dégâts"
+      "damageFee": "Frais de dégâts",
+      "lateFee": "Retard (heures)"
     },
     "share": {
       "print": "Imprimer / PDF",

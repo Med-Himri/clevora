@@ -1274,6 +1274,7 @@ export type Database = {
           actual_return_at: string | null;
           advance_paid: number;
           agency_id: string;
+          billed_days: number | null;
           cancel_reason: string | null;
           cancelled_at: string | null;
           client_id: string;
@@ -1298,6 +1299,7 @@ export type Database = {
           id: string;
           km_in: number | null;
           km_out: number | null;
+          late_fee: number;
           notes: string | null;
           return_place: string | null;
           second_driver_id: string | null;
@@ -1313,6 +1315,7 @@ export type Database = {
           actual_return_at?: string | null;
           advance_paid?: number;
           agency_id: string;
+          billed_days?: number | null;
           cancel_reason?: string | null;
           cancelled_at?: string | null;
           client_id: string;
@@ -1337,6 +1340,7 @@ export type Database = {
           id?: string;
           km_in?: number | null;
           km_out?: number | null;
+          late_fee?: number;
           notes?: string | null;
           return_place?: string | null;
           second_driver_id?: string | null;
@@ -1351,6 +1355,7 @@ export type Database = {
           actual_return_at?: string | null;
           advance_paid?: number;
           agency_id?: string;
+          billed_days?: number | null;
           cancel_reason?: string | null;
           cancelled_at?: string | null;
           client_id?: string;
@@ -1375,6 +1380,7 @@ export type Database = {
           id?: string;
           km_in?: number | null;
           km_out?: number | null;
+          late_fee?: number;
           notes?: string | null;
           return_place?: string | null;
           second_driver_id?: string | null;
@@ -1786,6 +1792,7 @@ export type Database = {
           damage_fee: number;
           days: number | null;
           id: string;
+          late_fee: number;
           paid: number | null;
           planned_days: number | null;
           total: number | null;
@@ -1797,6 +1804,7 @@ export type Database = {
           damage_fee?: number | null;
           days?: never;
           id?: string | null;
+          late_fee?: number | null;
           paid?: never;
           planned_days?: never;
           total?: never;
@@ -1807,6 +1815,7 @@ export type Database = {
           damage_fee?: number | null;
           days?: never;
           id?: string | null;
+          late_fee?: number | null;
           paid?: never;
           planned_days?: never;
           total?: never;
@@ -1859,6 +1868,16 @@ export type Database = {
           p_vehicle: string;
         };
         Returns: undefined;
+      };
+      charged_days: {
+        Args: {
+          p_actual: string;
+          p_billed: number;
+          p_end: string;
+          p_start: string;
+          p_status: string;
+        };
+        Returns: number;
       };
       confirm_subscription_payment: {
         Args: { p_payment: string; p_provider_ref?: string };

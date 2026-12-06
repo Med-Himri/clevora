@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { YesNo } from "@/components/ui/yes-no";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { ActionResult } from "@/lib/action-result";
-import { formatMoney } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 import { settleReturn } from "@/lib/damages";
 import { rentalDays } from "@/lib/revenue";
 import { cn } from "@/lib/utils";
@@ -283,7 +283,18 @@ function ReturnDialog({
   const start = naive(r.local.start.date, r.local.start.time);
   const actual = date && time ? naive(date, time) : naive(r.local.end.date, r.local.end.time);
   const extraDays = Math.max(0, rentalDays(start, actual) - r.planned_days);
-  const extraAmount = extraDays * r.daily_price;
+  // Late return: the person chooses what the client pays — nothing, the hours, or days.
+  const plannedEnd = naive(r.local.end.date, r.local.end.time);
+  const lateMs = date && time ? Date.parse(actual) - Date.parse(plannedEnd) : 0;
+  const lateHours = lateMs > 0 ? Math.ceil(lateMs / 3_600_000 - 1e-9) : 0;
+  const isLate = lateMs > 0;
+  const [lateMode, setLateMode] = useState<"none" | "hours" | "days" | null>(null);
+  const [hoursIn, setHoursIn] = useState<string>("");
+  const [hourPrice, setHourPrice] = useState<number | null>(null);
+  const [daysIn, setDaysIn] = useState<string>("");
+  const lateHoursBilled = hoursIn === "" ? lateHours : Number(hoursIn);
+  const lateDaysBilled = daysIn === "" ? Math.max(1, extraDays) : Number(daysIn);
+  const extraAmount = !isLate ? 0 : lateMode === "hours" ? lateHoursBilled * (hourPrice ?? 0) : lateMode === "days" ? lateDaysBilled * r.daily_price : 0;
   const rentalDue = Math.max(0, r.balance + extraAmount);
   // Damages: kept from the caution, never more than the franchise (src/lib/damages.ts)
   const [hasDamage, setHasDamage] = useState<boolean>(Boolean(damages?.count) && r.franchise > 0);
@@ -305,6 +316,9 @@ function ReturnDialog({
   const submit = () => {
     if (kmNumber === null || fuel === null) return setError(t("returnMissing"));
     if (r.km_out !== null && kmNumber < r.km_out) return setError(t("kmInBeforeOut", { km: r.km_out }));
+    if (isLate && lateMode === null) return setError(t("late.choose"));
+    if (isLate && lateMode === "hours" && !(lateHoursBilled > 0 && (hourPrice ?? 0) > 0)) return setError(t("late.hoursMissing"));
+    if (isLate && lateMode === "days" && !(lateDaysBilled > 0)) return setError(t("late.daysMissing"));
     if (hasDamage && !(fee && fee > 0)) return setError(t("damageAmountMissing"));
     if (hasDamage && (fee ?? 0) > r.franchise) return setError(t("damageOverFranchise", { amount: formatMoney(r.franchise) }));
     setError(null);
@@ -321,6 +335,9 @@ function ReturnDialog({
       notes,
       damage_amount: hasDamage ? settle.fee : 0,
       damage_note: hasDamage ? damageNote : "",
+      late_mode: isLate ? lateMode : null,
+      late_days: isLate && lateMode === "days" ? lateDaysBilled : 0,
+      late_amount: isLate && lateMode === "hours" ? Math.round(extraAmount * 100) / 100 : 0,
     });
   };
 
@@ -348,10 +365,48 @@ function ReturnDialog({
             <span className="text-sm font-medium">{t("fuelIn")}</span>
             <FuelPicker value={fuel} onChange={setFuel} label={t("fuelIn")} />
           </div>
-          {extraDays > 0 ? (
-            <Alert variant="warning" data-testid="extra-days">
-              {t("extraDays", { count: extraDays, amount: formatMoney(extraAmount) })}
-            </Alert>
+          {isLate ? (
+            <div className="flex flex-col gap-3 border-t pt-4" data-testid="late-section">
+              <Alert variant="warning" data-testid="late-info">
+                <span>
+                  <strong className="block">{t("late.title", { duration: lateHours >= 24 ? t("late.daysHours", { days: Math.floor(lateHours / 24), hours: lateHours % 24 }) : t("late.hours", { count: lateHours }) })}</strong>
+                  {t("late.planned")} <Ltr>{`${formatDate(r.local.end.date)} ${r.local.end.time}`}</Ltr>
+                </span>
+              </Alert>
+              <span className="font-semibold">{t("late.question")}</span>
+              <ChoiceChips
+                name="late-mode"
+                label={t("late.question")}
+                value={lateMode ?? undefined}
+                onChange={setLateMode}
+                className="sm:grid-cols-3"
+                options={[
+                  { value: "none", label: t("late.none"), description: t("late.noneHint") },
+                  { value: "hours", label: t("late.byHours"), description: t("late.byHoursHint") },
+                  { value: "days", label: t("late.byDays"), description: t("late.byDaysHint", { price: formatMoney(r.daily_price) }) },
+                ]}
+              />
+              {lateMode === "hours" ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <Field id="late-hours" label={t("late.hoursLabel")}>
+                    <Input id="late-hours" inputMode="numeric" dir="ltr" value={hoursIn === "" ? String(lateHours) : hoursIn} onChange={(e) => setHoursIn(e.target.value.replace(/\D/g, "").slice(0, 4))} />
+                  </Field>
+                  <Field id="late-hour-price" label={t("late.hourPrice")}>
+                    <MoneyField id="late-hour-price" value={hourPrice} onChange={setHourPrice} />
+                  </Field>
+                </div>
+              ) : null}
+              {lateMode === "days" ? (
+                <Field id="late-days" label={t("late.daysLabel")} className="sm:max-w-xs">
+                  <Input id="late-days" inputMode="numeric" dir="ltr" value={daysIn === "" ? String(Math.max(1, extraDays)) : daysIn} onChange={(e) => setDaysIn(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+                </Field>
+              ) : null}
+              {lateMode ? (
+                <p className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold" data-testid="late-amount">
+                  {extraAmount > 0 ? t("late.added", { amount: formatMoney(extraAmount) }) : t("late.nothing")}
+                </p>
+              ) : null}
+            </div>
           ) : null}
           {r.franchise > 0 ? (
             <div className="flex flex-col gap-3 border-t pt-4" data-testid="damage-section">

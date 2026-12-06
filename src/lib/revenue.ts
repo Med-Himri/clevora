@@ -16,6 +16,9 @@ export type RevenueReservation = {
   status: string;
   daily_price: number;
   delivery_fee: number;
+  /** Late return: days charged (null = automatic) and the late hours fee. */
+  billed_days?: number | null;
+  late_fee?: number | null;
 };
 
 /**
@@ -29,7 +32,7 @@ export function revenueBetween(reservations: RevenueReservation[], fromDay: stri
   for (const r of reservations) {
     if (r.status === "cancelled") continue;
     const end = r.status === "returned" && r.actual_return_at ? r.actual_return_at : r.end_at;
-    const days = rentalDays(r.start_at, end);
+    const days = r.status === "returned" && r.billed_days ? r.billed_days : rentalDays(r.start_at, end);
     const firstDay = dayKey(r.start_at);
     for (let i = 0; i < days; i++) {
       const d = new Date(`${firstDay}T12:00:00Z`);
@@ -38,6 +41,12 @@ export function revenueBetween(reservations: RevenueReservation[], fromDay: stri
       if (key >= fromDay && key <= toDay) total += Number(r.daily_price);
     }
     if (firstDay >= fromDay && firstDay <= toDay) total += Number(r.delivery_fee);
+    if (r.late_fee) {
+      const last = new Date(`${firstDay}T12:00:00Z`);
+      last.setUTCDate(last.getUTCDate() + days - 1);
+      const key = last.toISOString().slice(0, 10);
+      if (key >= fromDay && key <= toDay) total += Number(r.late_fee);
+    }
   }
   return Math.round(total * 100) / 100;
 }

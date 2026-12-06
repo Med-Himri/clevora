@@ -36,6 +36,7 @@ export const LABELS = {
   franchise: ["Franchise", "الفرانشيز"],
   deposit: ["Caution", "الضمانة"],
   damageFee: ["Frais de dégâts", "مصاريف الأضرار"],
+  lateFee: ["Retard (heures)", "التأخير (ساعات)"],
   none: ["Non", "لا"],
   equipment: ["Équipements", "التجهيزات"],
   documents: ["Documents remis", "الوثائق المسلمة"],

@@ -1045,7 +1045,8 @@
       "call": "اتصال",
       "seeContract": "عرض العقد",
       "inspection": "المعاينة",
-      "damageFee": "مصاريف الأضرار"
+      "damageFee": "مصاريف الأضرار",
+      "lateFee": "التأخير (ساعات)"
     },
     "actions": {
       "signed": "تم تحديد العقد كموقّع.",
@@ -1121,7 +1122,28 @@
       "damageRefund": "الضمانة المرجعة: {amount}",
       "damageStillOwed": "الضمانة غير كافية: ما زال على الزبون {amount}",
       "damageAmountMissing": "أدخل مبلغ الأضرار، أو أجب بلا.",
-      "damageOverFranchise": "لا يمكن أن تتجاوز مصاريف الأضرار الفرانشيز ({amount})."
+      "damageOverFranchise": "لا يمكن أن تتجاوز مصاريف الأضرار الفرانشيز ({amount}).",
+      "late": {
+        "title": "إرجاع متأخر بـ {duration}",
+        "hours": "{count, plural, one {# ساعة} other {# ساعات}}",
+        "daysHours": "{days, plural, one {# يوم} other {# أيام}} و{hours, plural, one {# ساعة} other {# ساعات}}",
+        "planned": "الإرجاع المقرر في",
+        "question": "ماذا يدفع الزبون مقابل التأخير؟",
+        "none": "لا شيء",
+        "noneHint": "التأخير مجاني: ثمن العقد فقط",
+        "byHours": "الساعات",
+        "byHoursHint": "ثمن لكل ساعة تأخير",
+        "byDays": "أيام إضافية",
+        "byDaysHint": "{price} لكل يوم إضافي",
+        "hoursLabel": "ساعات التأخير",
+        "hourPrice": "ثمن الساعة",
+        "daysLabel": "أيام إضافية",
+        "added": "التأخير: {amount} أضيف إلى الباقي",
+        "nothing": "لا زيادة مقابل التأخير",
+        "choose": "الزبون متأخر: اختر ما يدفعه مقابل التأخير (لا شيء، الساعات أو أيام إضافية).",
+        "hoursMissing": "أدخل عدد الساعات وثمن الساعة.",
+        "daysMissing": "أدخل عدد الأيام الإضافية."
+      }
     },
     "bulk": {
       "select": "تحديد {contract} · {client}",
@@ -1220,7 +1242,8 @@
       "equipment": "التجهيزات",
       "documents": "الوثائق المسلمة",
       "notes": "ملاحظات",
-      "damageFee": "مصاريف الأضرار"
+      "damageFee": "مصاريف الأضرار",
+      "lateFee": "التأخير (ساعات)"
     },
     "share": {
       "print": "طباعة / PDF",

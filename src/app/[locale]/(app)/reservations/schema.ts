@@ -99,6 +99,10 @@ export const returnSchema = z.object({
   /** Damages found at return: kept from the caution, never more than the franchise (checked by the database). */
   damage_amount: money.default(0),
   damage_note: z.string().trim().max(500).default(""),
+  /** Late return: what the client pays for the lateness (used only after the planned end). */
+  late_mode: z.enum(["none", "hours", "days"]).nullable().default(null),
+  late_days: z.number().int().min(0).max(365).default(0),
+  late_amount: money.default(0),
 });
 export type ReturnInput = z.input<typeof returnSchema>;
 

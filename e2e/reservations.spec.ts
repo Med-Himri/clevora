@@ -240,3 +240,50 @@ test("prix spécial: normal rate by default, any price per day or as a total", a
   const { data } = await admin().from("reservations").select("daily_price").eq("id", id).single();
   expect(data).toEqual({ daily_price: 220 });
 });
+
+test("late return: the person chooses what the client pays (nothing, hours or days)", async ({ page }) => {
+  const s = await setupAgency();
+  const hour = 3_600_000;
+  // 2 days, planned end 3 h ago (rounded to the minute so the late hours are exact)
+  const end = Math.floor((Date.now() - 3 * hour) / 60_000) * 60_000;
+  const { data: r } = await admin()
+    .from("reservations")
+    .insert({
+      agency_id: s.agency.agencyId, vehicle_id: s.vehicleId, client_id: s.clientId,
+      start_at: new Date(end - 2 * 86_400_000).toISOString(), end_at: new Date(end).toISOString(),
+      daily_price: 300, km_out: 40000, fuel_out: 4, status: "on_rental", signed_at: new Date(end - 2 * 86_400_000).toISOString(),
+    })
+    .select("id")
+    .single();
+
+  await login(page, s.staff.email, s.staff.password);
+  await page.goto(`/reservations/${r!.id}`);
+  await page.getByRole("button", { name: "Retour" }).first().click();
+  const dialog = page.getByTestId("return-dialog");
+  const late = dialog.getByTestId("late-section");
+  await expect(late.getByTestId("late-info")).toContainText(/Retour en retard de [34] heures/);
+  await dialog.getByLabel("Kilométrage au retour").fill("40300");
+  await dialog.getByRole("radio", { name: "3/4" }).click();
+
+  // A choice is required
+  await dialog.getByRole("button", { name: "Enregistrer le retour" }).click();
+  await expect(dialog.getByText("Le client est en retard : choisissez ce qu'il paie pour le retard")).toBeVisible();
+
+  // Days: 1 extra day by default = 300
+  await late.getByRole("radio", { name: /Des jours/ }).click();
+  await expect(late.getByTestId("late-amount")).toContainText("300 MAD");
+  // Hours: 3 h × 40 = 120
+  await late.getByRole("radio", { name: /Les heures/ }).click();
+  await late.getByLabel("Heures de retard").fill("3");
+  await late.getByLabel("Prix par heure").fill("40");
+  await expect(late.getByTestId("late-amount")).toContainText("120 MAD");
+  await expectNoHorizontalScroll(page);
+  await dialog.getByRole("button", { name: "Enregistrer le retour" }).click();
+  await expect(page.getByText("Retour enregistré : la voiture est de nouveau disponible.")).toBeVisible();
+
+  const { data: saved } = await admin().from("reservations").select("late_fee, billed_days").eq("id", r!.id).single();
+  expect(saved).toEqual({ late_fee: 120, billed_days: 2 });
+  const { data: totals } = await admin().from("reservation_totals").select("total").eq("id", r!.id).single();
+  expect(totals!.total).toBe(720); // 2 × 300 + 120
+  await expect(page.getByText("Retard (heures)")).toBeVisible();
+});

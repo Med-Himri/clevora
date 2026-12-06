@@ -280,6 +280,7 @@ export async function returnReservationAction(id: string, input: ReturnInput): P
       balance: v.balance_amount > 0 ? { amount: v.balance_amount, method: v.balance_method } : null,
       deposit_refund: v.refund_deposit && v.refund_amount > 0 ? { amount: v.refund_amount, method: v.refund_method } : null,
       damage: v.damage_amount > 0 ? { amount: v.damage_amount, note: v.damage_note } : null,
+      late: v.late_mode ? { mode: v.late_mode, days: v.late_days, amount: v.late_amount } : null,
     },
   });
   if (error) {

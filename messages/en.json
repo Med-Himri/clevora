@@ -1045,7 +1045,8 @@
       "call": "Call",
       "seeContract": "View the contract",
       "inspection": "Inspection",
-      "damageFee": "Damage fee"
+      "damageFee": "Damage fee",
+      "lateFee": "Late return (hours)"
     },
     "actions": {
       "signed": "Contract marked as signed.",
@@ -1121,7 +1122,28 @@
       "damageRefund": "Deposit to give back: {amount}",
       "damageStillOwed": "The deposit is not enough: the client still owes {amount}",
       "damageAmountMissing": "Enter the damage amount, or answer No.",
-      "damageOverFranchise": "The damage fee cannot be more than the franchise ({amount})."
+      "damageOverFranchise": "The damage fee cannot be more than the franchise ({amount}).",
+      "late": {
+        "title": "Returned {duration} late",
+        "hours": "{count, plural, one {# hour} other {# hours}}",
+        "daysHours": "{days, plural, one {# day} other {# days}} and {hours, plural, one {# hour} other {# hours}}",
+        "planned": "Planned return on",
+        "question": "What does the client pay for the delay?",
+        "none": "Nothing",
+        "noneHint": "Delay offered: contract price only",
+        "byHours": "The hours",
+        "byHoursHint": "A price per late hour",
+        "byDays": "Extra days",
+        "byDaysHint": "{price} per extra day",
+        "hoursLabel": "Late hours",
+        "hourPrice": "Price per hour",
+        "daysLabel": "Extra days",
+        "added": "Delay: {amount} added to the balance",
+        "nothing": "No extra charge for the delay",
+        "choose": "The client is late: choose what they pay for the delay (Nothing, The hours or Extra days).",
+        "hoursMissing": "Enter the number of hours and the price per hour.",
+        "daysMissing": "Enter the number of extra days."
+      }
     },
     "bulk": {
       "select": "Select {contract} · {client}",
@@ -1220,7 +1242,8 @@
       "equipment": "Equipment",
       "documents": "Documents given",
       "notes": "Remarks",
-      "damageFee": "Damage fee"
+      "damageFee": "Damage fee",
+      "lateFee": "Late return (hours)"
     },
     "share": {
       "print": "Print / PDF",

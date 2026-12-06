@@ -43,12 +43,12 @@ export async function getDashboard(supabase: ServerSupabase, agencyId: string, i
           const m = monthBounds(now);
           const { data } = await supabase
             .from("reservations")
-            .select("start_at, end_at, actual_return_at, status, daily_price, delivery_fee")
+            .select("start_at, end_at, actual_return_at, status, daily_price, delivery_fee, billed_days, late_fee")
             .eq("agency_id", agencyId)
             .neq("status", "cancelled")
             .gte("end_at", new Date(Date.parse(`${m.from}T00:00:00Z`) - 86_400_000).toISOString())
             .lte("start_at", `${m.to}T23:59:59Z`);
-          return revenueBetween((data ?? []).map((r) => ({ ...r, daily_price: Number(r.daily_price), delivery_fee: Number(r.delivery_fee) })), m.from, m.to);
+          return revenueBetween((data ?? []).map((r) => ({ ...r, daily_price: Number(r.daily_price), delivery_fee: Number(r.delivery_fee), late_fee: Number(r.late_fee) })), m.from, m.to);
         })()
       : Promise.resolve(null),
     // Admins: revenue of each day of the month, and the same days of last month (for the change)
