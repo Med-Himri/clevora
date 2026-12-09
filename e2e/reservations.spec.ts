@@ -287,3 +287,85 @@ test("late return: the person chooses what the client pays (nothing, hours or da
   expect(totals!.total).toBe(720); // 2 × 300 + 120
   await expect(page.getByText("Retard (heures)")).toBeVisible();
 });
+
+test("corrections on a contract already out, prolongation with a remise or another price, then delete it", async ({ page }) => {
+  const s = await setupAgency();
+  const day = 86_400_000;
+  const startAt = Math.floor((Date.now() - day) / 60_000) * 60_000;
+  const { data: r } = await admin()
+    .from("reservations")
+    .insert({
+      agency_id: s.agency.agencyId, vehicle_id: s.vehicleId, client_id: s.clientId,
+      start_at: new Date(startAt).toISOString(), end_at: new Date(startAt + 3 * day).toISOString(),
+      daily_price: 300, km_out: 40000, fuel_out: 4, status: "on_rental", signed_at: new Date(startAt).toISOString(),
+    })
+    .select("id, contract_number")
+    .single();
+
+  await login(page, s.agency.email, s.agency.password);
+  // 1. A mistake in the client's name: « Corriger » on the contract, even though the car is out
+  await page.goto(`/contracts/${r!.id}`);
+  await page.getByTestId("edit-contract").click();
+  await page.waitForURL(/\/edit$/);
+  await expect(page.getByTestId("edit-on-rental")).toBeVisible();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByLabel("Nom et prénom").first().fill("Karim Corrigé");
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Continuer" }).click();
+  await page.getByRole("button", { name: "Enregistrer les modifications" }).click();
+  await page.waitForURL(/\/reservations\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("reservation-title")).toHaveText("Karim Corrigé");
+
+  // 2. Prolongation of 4 days with a 200 MAD remise
+  await page.getByRole("button", { name: "Prolonger" }).first().click();
+  let dialog = page.getByTestId("extend-dialog");
+  const plus = async (n: number) => {
+    const current = await dialog.locator("#ext-date").inputValue();
+    const d = new Date(`${current}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    await dialog.locator("#ext-date").fill(d.toISOString().slice(0, 10));
+  };
+  await plus(4);
+  await expect(dialog.getByTestId("extend-amount")).toContainText("1 200 MAD");
+  await dialog.getByRole("radio", { name: /Remise/ }).click();
+  await dialog.getByLabel("Montant de la remise").fill("200");
+  await expect(dialog.getByTestId("extend-amount")).toContainText("1 000 MAD");
+  await expectNoHorizontalScroll(page);
+  await dialog.getByRole("button", { name: "Prolonger" }).click();
+  await expect(page.getByText("Location prolongée.")).toBeVisible();
+
+  // 3. One more day at another price: 250 instead of 300
+  await page.reload();
+  await page.getByRole("button", { name: "Prolonger" }).first().click();
+  dialog = page.getByTestId("extend-dialog");
+  await plus(1);
+  await dialog.getByRole("radio", { name: /Autre prix/ }).click();
+  await dialog.getByLabel("Prix par jour en plus").fill("250");
+  await expect(dialog.getByTestId("extend-amount")).toContainText("250 MAD");
+  await dialog.getByRole("button", { name: "Prolonger" }).click();
+  await expect(page.getByText("Location prolongée.")).toBeVisible();
+
+  const { data: totals } = await admin().from("reservation_totals").select("days, total, price_adjustment").eq("id", r!.id).single();
+  expect(totals).toEqual({ days: 8, total: 2150, price_adjustment: -250 }); // 8 × 300 − 200 − 50
+  await expect(page.getByText("Prolongation (prix spécial)")).toBeVisible();
+
+  // 4. Delete the contract (admins), from the contract page
+  await page.goto(`/contracts/${r!.id}`);
+  await page.getByTestId("delete-contract").click();
+  await page.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await page.waitForURL(/\/contracts$/);
+  const { data: gone } = await admin().from("reservations").select("id").eq("id", r!.id);
+  expect(gone).toEqual([]);
+
+  // Staff never see « Supprimer »
+  const { data: other } = await admin()
+    .from("reservations")
+    .insert({ agency_id: s.agency.agencyId, vehicle_id: s.vehicleId, client_id: s.clientId, start_at: new Date(Date.now() + 30 * day).toISOString(), end_at: new Date(Date.now() + 32 * day).toISOString(), daily_price: 300 })
+    .select("id")
+    .single();
+  await page.context().clearCookies();
+  await login(page, s.staff.email, s.staff.password);
+  await page.goto(`/contracts/${other!.id}`);
+  await expect(page.getByTestId("edit-contract")).toBeVisible();
+  await expect(page.getByTestId("delete-contract")).toHaveCount(0);
+});

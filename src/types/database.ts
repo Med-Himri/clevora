@@ -1301,6 +1301,7 @@ export type Database = {
           km_out: number | null;
           late_fee: number;
           notes: string | null;
+          price_adjustment: number;
           return_place: string | null;
           second_driver_id: string | null;
           signed_at: string | null;
@@ -1342,6 +1343,7 @@ export type Database = {
           km_out?: number | null;
           late_fee?: number;
           notes?: string | null;
+          price_adjustment?: number;
           return_place?: string | null;
           second_driver_id?: string | null;
           signed_at?: string | null;
@@ -1382,6 +1384,7 @@ export type Database = {
           km_out?: number | null;
           late_fee?: number;
           notes?: string | null;
+          price_adjustment?: number;
           return_place?: string | null;
           second_driver_id?: string | null;
           signed_at?: string | null;
@@ -1795,6 +1798,7 @@ export type Database = {
           late_fee: number;
           paid: number | null;
           planned_days: number | null;
+          price_adjustment: number;
           total: number | null;
         };
         ComputedFields: never;
@@ -1807,6 +1811,7 @@ export type Database = {
           late_fee?: number | null;
           paid?: never;
           planned_days?: never;
+          price_adjustment?: number | null;
           total?: never;
         };
         Update: {
@@ -1818,6 +1823,7 @@ export type Database = {
           late_fee?: number | null;
           paid?: never;
           planned_days?: never;
+          price_adjustment?: number | null;
           total?: never;
         };
         Relationships: [

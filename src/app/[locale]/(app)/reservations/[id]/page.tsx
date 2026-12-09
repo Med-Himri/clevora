@@ -96,6 +96,7 @@ export default async function ReservationPage({ params, searchParams }: PageProp
             signed: Boolean(r.signed_at),
             hasCar: Boolean(r.vehicle),
             car: r.vehicle ? `${r.vehicle.brand_model} ${r.vehicle.plate}` : "",
+            contract: r.contract_number,
             start_at: r.start_at,
             end_at: r.end_at,
             daily_price: Number(r.daily_price),
@@ -199,6 +200,11 @@ export default async function ReservationPage({ params, searchParams }: PageProp
             <dl className="flex flex-col divide-y text-sm">
               <Row label={tc("fields.days")}><Ltr>{totals.days} × {formatMoney(r.daily_price)}</Ltr></Row>
               {r.delivery ? <Row label={tc("fields.deliveryFee")}><Ltr>{formatMoney(r.delivery_fee)}</Ltr></Row> : null}
+              {Number(r.price_adjustment) !== 0 ? (
+                <Row label={t("adjustment")}>
+                  <Ltr>{formatMoney(r.price_adjustment)}</Ltr>
+                </Row>
+              ) : null}
               {Number(r.late_fee) > 0 ? (
                 <Row label={t("lateFee")}>
                   <Ltr>{formatMoney(r.late_fee)}</Ltr>

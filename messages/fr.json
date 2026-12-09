@@ -844,7 +844,7 @@
     "title": "Réservations",
     "new": "Nouvelle réservation",
     "editTitle": "Modifier la réservation",
-    "notEditable": "Seule une réservation pas encore partie peut être modifiée. Pour une location en cours, utilisez « Prolonger ».",
+    "notEditable": "Seule une réservation pas encore rendue peut être modifiée. Après le retour, ajoutez un paiement ou contactez un administrateur.",
     "list": {
       "search": "N° de contrat, matricule, client, CIN, téléphone",
       "balance": "Reste",
@@ -1046,7 +1046,8 @@
       "seeContract": "Voir le contrat",
       "inspection": "Inspection",
       "damageFee": "Frais de dégâts",
-      "lateFee": "Retard (heures)"
+      "lateFee": "Retard (heures)",
+      "adjustment": "Prolongation (prix spécial)"
     },
     "actions": {
       "signed": "Contrat marqué comme signé.",
@@ -1143,6 +1144,25 @@
         "choose": "Le client est en retard : choisissez ce qu'il paie pour le retard (Rien, Les heures ou Des jours).",
         "hoursMissing": "Entrez le nombre d'heures et le prix par heure.",
         "daysMissing": "Entrez le nombre de jours en plus."
+      },
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer le contrat {contract} ?",
+      "deleteBody": "Le contrat, ses paiements et ses photos d'inspection sont supprimés définitivement. Le Journal d'activité garde une trace de qui l'a supprimé. Pour garder une trace complète, préférez « Annuler ».",
+      "deleteConfirm": "Supprimer définitivement",
+      "deleted": "Contrat supprimé.",
+      "extendPrice": {
+        "question": "Prix des {count, plural, one {# jour} other {# jours}} en plus ?",
+        "same": "Même prix",
+        "perDay": "{price} / jour",
+        "other": "Autre prix",
+        "otherHint": "Un nouveau prix par jour",
+        "discount": "Remise",
+        "discountHint": "Un montant en moins",
+        "priceLabel": "Prix par jour en plus",
+        "discountLabel": "Montant de la remise",
+        "discountMax": "Au plus {amount}",
+        "discountTooMuch": "La remise ne peut pas dépasser le prix des jours en plus.",
+        "instead": "au lieu de"
       }
     },
     "bulk": {
@@ -1159,13 +1179,14 @@
       "reasonPlaceholder": "Ex. : le client a annulé",
       "cancelConfirm": "{count, plural, one {Annuler la réservation} other {Annuler # réservations}}",
       "deleteTitle": "{count, plural, one {Supprimer cette réservation ?} other {Supprimer ces # réservations ?}}",
-      "deleteBody": "Pour les doublons et les erreurs. Seules les réservations jamais commencées (pas signées, aucun argent reçu) sont supprimées, définitivement. Les contrats signés ou payés sont gardés : annulez-les à la place.",
+      "deleteBody": "Les contrats choisis, leurs paiements et leurs photos d'inspection sont supprimés définitivement, même signés ou payés. Le Journal d'activité garde une trace. Pour garder une trace complète, préférez « Annuler ».",
       "deleteConfirm": "{count, plural, one {Supprimer la réservation} other {Supprimer # réservations}}",
       "cancelled": "{count, plural, one {# réservation annulée.} other {# réservations annulées.}}",
       "deleted": "{count, plural, one {# réservation supprimée.} other {# réservations supprimées.}}",
       "cancelSkipped": "{count, plural, one {# réservation gardée : elle a déjà commencé, est terminée ou annulée.} other {# réservations gardées : déjà commencées, terminées ou annulées.}}",
       "deleteSkipped": "{count, plural, one {# réservation gardée : contrat signé, location commencée ou argent reçu. Annulez-la si besoin.} other {# réservations gardées : contrat signé, location commencée ou argent reçu. Annulez-les si besoin.}}"
-    }
+    },
+    "editOnRental": "La voiture est déjà sortie : vos corrections (nom, dates, prix…) changent le contrat. Après l'enregistrement, imprimez ou renvoyez le nouveau contrat au client."
   },
   "contracts": {
     "title": "Contrats",
@@ -1243,7 +1264,8 @@
       "documents": "Documents remis",
       "notes": "Observations",
       "damageFee": "Frais de dégâts",
-      "lateFee": "Retard (heures)"
+      "lateFee": "Retard (heures)",
+      "adjustment": "Prolongation (prix spécial)"
     },
     "share": {
       "print": "Imprimer / PDF",
@@ -1252,7 +1274,8 @@
       "whatsapp": "Envoyer par WhatsApp",
       "whatsappMessage": "Bonjour {name}, voici le récapitulatif de votre location chez {agency} : contrat {number}, {car}, du {start} au {end}. Reste à payer : {balance}. Merci et bonne route !"
     },
-    "seeReservation": "Voir la réservation"
+    "seeReservation": "Voir la réservation",
+    "edit": "Corriger"
   },
   "planning": {
     "title": "Planning",

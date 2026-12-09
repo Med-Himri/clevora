@@ -189,6 +189,12 @@ export function ContractDocument({ data, arabic, logo }: { data: ContractData; a
                 <Text>{formatMoney(r.delivery_fee)}</Text>
               </View>
             ) : null}
+            {Number(r.price_adjustment) !== 0 ? (
+              <View style={s.priceLine}>
+                <L k="adjustment" ar={arabic} />
+                <Text>{formatMoney(r.price_adjustment)}</Text>
+              </View>
+            ) : null}
             {Number(r.late_fee) > 0 ? (
               <View style={s.priceLine}>
                 <L k="lateFee" ar={arabic} />

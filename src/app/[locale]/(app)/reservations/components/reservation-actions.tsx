@@ -1,6 +1,6 @@
 "use client";
 
-import { BanIcon, CalendarPlusIcon, CarIcon, CheckIcon, ClipboardCheckIcon, CornerDownLeftIcon, PenLineIcon, PencilIcon, PlayIcon, PlusIcon, RepeatIcon } from "lucide-react";
+import { BanIcon, CalendarPlusIcon, CarIcon, CheckIcon, ClipboardCheckIcon, CornerDownLeftIcon, PenLineIcon, PencilIcon, PlayIcon, PlusIcon, RepeatIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { useAgency } from "@/components/app/agency-context";
 import { Ltr } from "@/components/app/ltr";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ChoiceChips } from "@/components/ui/choice-chips";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
@@ -27,6 +28,7 @@ import {
   availabilityAction,
   type AvailableCar,
   cancelReservationAction,
+  deleteReservationAction,
   extendReservationAction,
   returnReservationAction,
   signReservationAction,
@@ -43,6 +45,8 @@ type R = {
   hasCar: boolean;
   /** « Dacia Logan 12345-A-6 », for the start confirmation. */
   car: string;
+  /** Contract number, for the delete confirmation. */
+  contract: string;
   start_at: string;
   end_at: string;
   daily_price: number;
@@ -60,7 +64,7 @@ type R = {
 /** "yyyy-mm-dd" + "HH:mm" as a naive instant: only differences between two of them are used. */
 const naive = (date: string, time: string) => `${date}T${time || "00:00"}:00Z`;
 
-type Dialogs = "start" | "return" | "extend" | "cancel" | "payment" | "car" | null;
+type Dialogs = "start" | "return" | "extend" | "cancel" | "payment" | "car" | "delete" | null;
 
 /** Inspection turned on: which side is already documented (null: inspection is off). */
 type InspectionDone = { departure: boolean; return: boolean } | null;
@@ -83,7 +87,7 @@ export function ReservationActions({
   const te = useTranslations("errors");
   const router = useRouter();
   const pathname = usePathname();
-  const { writable } = useAgency();
+  const { writable, role } = useAgency();
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState<Dialogs>(
     initialAction === "return" && r.status === "on_rental"
@@ -153,7 +157,7 @@ export function ReservationActions({
           {t("changeCar")}
         </Button>
       ) : null}
-      {r.status === "reserved" ? (
+      {r.status === "reserved" || r.status === "on_rental" ? (
         <Button size="lg" variant="outline" asChild disabled={!writable}>
           <Link href={`/reservations/${r.id}/edit`}>
             <PencilIcon aria-hidden />
@@ -174,6 +178,31 @@ export function ReservationActions({
         </Button>
       ) : null}
 
+      {role === "admin" ? (
+        <Button size="lg" variant="ghost" className="text-destructive" disabled={!writable || pending} onClick={() => setOpen("delete")} data-testid="delete-reservation">
+          <Trash2Icon aria-hidden />
+          {t("delete")}
+        </Button>
+      ) : null}
+      <ConfirmDialog
+        open={open === "delete"}
+        onOpenChange={(o) => !o && close()}
+        title={t("deleteTitle", { contract: r.contract })}
+        description={t("deleteBody")}
+        confirmLabel={t("deleteConfirm")}
+        confirmIcon={<Trash2Icon aria-hidden />}
+        destructive
+        pending={pending}
+        onConfirm={() =>
+          startTransition(async () => {
+            const res = await deleteReservationAction(r.id);
+            if (!res.ok) return void toast.error(te(res.error));
+            toast.success(t("deleted"));
+            router.push("/reservations");
+          })
+        }
+      />
+
       {open === "start" ? (
         <StartDialog
           r={r}
@@ -192,7 +221,7 @@ export function ReservationActions({
         />
       ) : null}
       {open === "return" ? <ReturnDialog r={r} damages={damages} inspectionMissing={inspection !== null && !inspection.return} pending={pending} onClose={close} onSubmit={(input) => run(() => returnReservationAction(r.id, input), t("returned"))} /> : null}
-      {open === "extend" ? <ExtendDialog r={r} pending={pending} onClose={close} onSubmit={(d, tm) => run(() => extendReservationAction(r.id, d, tm), t("extended"))} /> : null}
+      {open === "extend" ? <ExtendDialog r={r} pending={pending} onClose={close} onSubmit={(d, tm, pricing) => run(() => extendReservationAction(r.id, d, tm, pricing), t("extended"))} /> : null}
       {open === "cancel" ? <CancelDialog pending={pending} onClose={close} onSubmit={(reason) => run(() => cancelReservationAction(r.id, reason), t("cancelled"))} /> : null}
       {open === "car" ? <AssignCarDialog r={r} pending={pending} onClose={close} onSubmit={(vehicleId, price) => run(() => assignVehicleAction(r.id, vehicleId, price), t("carAssigned"))} /> : null}
       {open === "payment" ? <PaymentDialog balance={r.balance} pending={pending} onClose={close} onSubmit={(p) => run(() => addPaymentAction(r.id, p), t("paymentAdded"))} /> : null}
@@ -479,17 +508,27 @@ function ReturnDialog({
   );
 }
 
-function ExtendDialog({ r, pending, onClose, onSubmit }: { r: R; pending: boolean; onClose: () => void; onSubmit: (date: string, time: string) => void }) {
+export type ExtendPricing = { mode: "same" | "price" | "discount"; value: number };
+
+/** Prolongation: new return date, and the price of the extra days (same, another price, or a remise). */
+function ExtendDialog({ r, pending, onClose, onSubmit }: { r: R; pending: boolean; onClose: () => void; onSubmit: (date: string, time: string, pricing: ExtendPricing) => void }) {
   const { t, tc } = useDialogTexts();
   const [date, setDate] = useState(r.local.end.date);
   const [time, setTime] = useState(r.local.end.time);
+  const [mode, setMode] = useState<ExtendPricing["mode"]>("same");
+  const [price, setPrice] = useState<number | null>(null);
+  const [discount, setDiscount] = useState<number | null>(null);
   const start = naive(r.local.start.date, r.local.start.time);
   const oldEnd = naive(r.local.end.date, r.local.end.time);
   const newEnd = date && time ? naive(date, time) : oldEnd;
   const added = Math.max(0, rentalDays(start, newEnd) - rentalDays(start, oldEnd));
+  const normal = added * r.daily_price;
+  const amount = mode === "price" ? added * (price ?? 0) : mode === "discount" ? Math.max(0, normal - (discount ?? 0)) : normal;
+  const missing = (mode === "price" && price === null) || (mode === "discount" && !(discount && discount > 0));
+  const tooMuch = mode === "discount" && (discount ?? 0) > normal;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent closeLabel={tc("close")}>
+      <DialogContent closeLabel={tc("close")} className="sm:max-w-xl" data-testid="extend-dialog">
         <DialogHeader>
           <DialogTitle>{t("extendTitle")}</DialogTitle>
           <DialogDescription>{t("extendSubtitle")}</DialogDescription>
@@ -503,12 +542,46 @@ function ExtendDialog({ r, pending, onClose, onSubmit }: { r: R; pending: boolea
           </Field>
         </div>
         {added > 0 ? (
-          <p className="text-sm">
-            {t("extendSummary", { count: added })} · <Ltr>{formatMoney(added * r.daily_price)}</Ltr>
-          </p>
+          <div className="flex flex-col gap-3">
+            <span className="font-semibold">{t("extendPrice.question", { count: added })}</span>
+            <ChoiceChips
+              name="ext-mode"
+              label={t("extendPrice.question", { count: added })}
+              value={mode}
+              onChange={setMode}
+              className="sm:grid-cols-3"
+              options={[
+                { value: "same", label: t("extendPrice.same"), description: <Ltr>{t("extendPrice.perDay", { price: formatMoney(r.daily_price) })}</Ltr> },
+                { value: "price", label: t("extendPrice.other"), description: t("extendPrice.otherHint") },
+                { value: "discount", label: t("extendPrice.discount"), description: t("extendPrice.discountHint") },
+              ]}
+            />
+            {mode === "price" ? (
+              <Field id="ext-price" label={t("extendPrice.priceLabel")} className="sm:max-w-xs">
+                <MoneyField id="ext-price" value={price} onChange={setPrice} />
+              </Field>
+            ) : null}
+            {mode === "discount" ? (
+              <Field id="ext-discount" label={t("extendPrice.discountLabel")} hint={t("extendPrice.discountMax", { amount: formatMoney(normal) })} error={tooMuch ? t("extendPrice.discountTooMuch") : undefined} className="sm:max-w-xs">
+                <MoneyField id="ext-discount" value={discount} onChange={setDiscount} />
+              </Field>
+            ) : null}
+            <p className="rounded-lg bg-muted px-3 py-2 text-sm font-semibold" data-testid="extend-amount">
+              {t("extendSummary", { count: added })} · <Ltr>{formatMoney(amount)}</Ltr>
+              {amount !== normal ? (
+                <span className="ms-1 font-normal text-muted-foreground">
+                  ({t("extendPrice.instead")} <Ltr>{formatMoney(normal)}</Ltr>)
+                </span>
+              ) : null}
+            </p>
+          </div>
         ) : null}
         <DialogFooter>
-          <Button size="lg" onClick={() => onSubmit(date, time)} disabled={pending || added === 0}>
+          <Button
+            size="lg"
+            onClick={() => onSubmit(date, time, { mode, value: mode === "price" ? (price ?? 0) : mode === "discount" ? (discount ?? 0) : 0 })}
+            disabled={pending || added === 0 || missing || tooMuch}
+          >
             <CalendarPlusIcon aria-hidden />
             {t("confirmExtend")}
           </Button>

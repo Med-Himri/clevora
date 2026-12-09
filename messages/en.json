@@ -844,7 +844,7 @@
     "title": "Reservations",
     "new": "New reservation",
     "editTitle": "Edit reservation",
-    "notEditable": "Only a reservation that has not left yet can be edited. For a rental in progress, use “Extend”.",
+    "notEditable": "Only a reservation not returned yet can be edited. After the return, add a payment or contact an administrator.",
     "list": {
       "search": "Contract no., plate, client, ID, phone",
       "balance": "Due",
@@ -1046,7 +1046,8 @@
       "seeContract": "View the contract",
       "inspection": "Inspection",
       "damageFee": "Damage fee",
-      "lateFee": "Late return (hours)"
+      "lateFee": "Late return (hours)",
+      "adjustment": "Extension (special price)"
     },
     "actions": {
       "signed": "Contract marked as signed.",
@@ -1143,6 +1144,25 @@
         "choose": "The client is late: choose what they pay for the delay (Nothing, The hours or Extra days).",
         "hoursMissing": "Enter the number of hours and the price per hour.",
         "daysMissing": "Enter the number of extra days."
+      },
+      "delete": "Delete",
+      "deleteTitle": "Delete contract {contract}?",
+      "deleteBody": "The contract, its payments and inspection photos are deleted for good. The activity log keeps a trace of who deleted it. To keep a full record, prefer « Cancel ».",
+      "deleteConfirm": "Delete for good",
+      "deleted": "Contract deleted.",
+      "extendPrice": {
+        "question": "Price of the {count, plural, one {# extra day} other {# extra days}}?",
+        "same": "Same price",
+        "perDay": "{price} / day",
+        "other": "Other price",
+        "otherHint": "A new price per day",
+        "discount": "Discount",
+        "discountHint": "An amount off",
+        "priceLabel": "Price per extra day",
+        "discountLabel": "Discount amount",
+        "discountMax": "At most {amount}",
+        "discountTooMuch": "The discount cannot be more than the price of the extra days.",
+        "instead": "instead of"
       }
     },
     "bulk": {
@@ -1159,13 +1179,14 @@
       "reasonPlaceholder": "E.g. the client cancelled",
       "cancelConfirm": "{count, plural, one {Cancel the booking} other {Cancel # bookings}}",
       "deleteTitle": "{count, plural, one {Delete this booking?} other {Delete these # bookings?}}",
-      "deleteBody": "For duplicates and mistakes. Only bookings that never started (not signed, no money received) are deleted, for good. Signed or paid contracts are kept: cancel them instead.",
+      "deleteBody": "The selected contracts, their payments and inspection photos are deleted for good, even signed or paid. The activity log keeps a trace. To keep a full record, prefer « Cancel ».",
       "deleteConfirm": "{count, plural, one {Delete the booking} other {Delete # bookings}}",
       "cancelled": "{count, plural, one {# booking cancelled.} other {# bookings cancelled.}}",
       "deleted": "{count, plural, one {# booking deleted.} other {# bookings deleted.}}",
       "cancelSkipped": "{count, plural, one {# booking kept: already started, finished or cancelled.} other {# bookings kept: already started, finished or cancelled.}}",
       "deleteSkipped": "{count, plural, one {# booking kept: signed, started or paid. Cancel it if needed.} other {# bookings kept: signed, started or paid. Cancel them if needed.}}"
-    }
+    },
+    "editOnRental": "The car is already out: your corrections (name, dates, price…) change the contract. After saving, print or send the new contract to the client."
   },
   "contracts": {
     "title": "Contracts",
@@ -1243,7 +1264,8 @@
       "documents": "Documents given",
       "notes": "Remarks",
       "damageFee": "Damage fee",
-      "lateFee": "Late return (hours)"
+      "lateFee": "Late return (hours)",
+      "adjustment": "Extension (special price)"
     },
     "share": {
       "print": "Print / PDF",
@@ -1252,7 +1274,8 @@
       "whatsapp": "Send by WhatsApp",
       "whatsappMessage": "Hello {name}, here is the summary of your rental with {agency}: contract {number}, {car}, from {start} to {end}. Left to pay: {balance}. Thank you and safe travels!"
     },
-    "seeReservation": "View the reservation"
+    "seeReservation": "View the reservation",
+    "edit": "Correct"
   },
   "planning": {
     "title": "Planning",

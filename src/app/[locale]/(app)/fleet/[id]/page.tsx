@@ -60,7 +60,7 @@ export default async function VehicleDetailPage({ params }: PageProps<"/[locale]
   const oilVariant = kmLeft === null ? "neutral" : kmLeft <= 0 ? "danger" : kmLeft <= (alertCfg?.alert_km_before ?? 1500) ? "warning" : "success";
   const age = vehicleAgeYears(v.first_registration_date);
   const month = monthBounds();
-  const revenue = monthReservations ? revenueBetween(monthReservations.map((r) => ({ ...r, daily_price: Number(r.daily_price), delivery_fee: Number(r.delivery_fee), late_fee: Number(r.late_fee) })), month.from, month.to) : null;
+  const revenue = monthReservations ? revenueBetween(monthReservations.map((r) => ({ ...r, daily_price: Number(r.daily_price), delivery_fee: Number(r.delivery_fee), late_fee: Number(r.late_fee), price_adjustment: Number(r.price_adjustment) })), month.from, month.to) : null;
   const chargesMonth = charges?.filter((c) => c.date >= month.from && c.date <= month.to).reduce((s, c) => s + Number(c.amount), 0) ?? null;
   const label = `${v.brand_model} · ${v.plate}`;
 

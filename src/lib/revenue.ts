@@ -19,6 +19,8 @@ export type RevenueReservation = {
   /** Late return: days charged (null = automatic) and the late hours fee. */
   billed_days?: number | null;
   late_fee?: number | null;
+  /** Prolongation at another price / remise (negative = less). */
+  price_adjustment?: number | null;
 };
 
 /**
@@ -41,11 +43,12 @@ export function revenueBetween(reservations: RevenueReservation[], fromDay: stri
       if (key >= fromDay && key <= toDay) total += Number(r.daily_price);
     }
     if (firstDay >= fromDay && firstDay <= toDay) total += Number(r.delivery_fee);
-    if (r.late_fee) {
+    const lastDayExtra = Number(r.late_fee ?? 0) + Number(r.price_adjustment ?? 0);
+    if (lastDayExtra) {
       const last = new Date(`${firstDay}T12:00:00Z`);
       last.setUTCDate(last.getUTCDate() + days - 1);
       const key = last.toISOString().slice(0, 10);
-      if (key >= fromDay && key <= toDay) total += Number(r.late_fee);
+      if (key >= fromDay && key <= toDay) total += lastDayExtra;
     }
   }
   return Math.round(total * 100) / 100;

@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CalendarCheckIcon, CircleAlertIcon, CircleCheckIcon, WalletIcon } from "lucide-react";
+import { ArrowLeftIcon, CalendarCheckIcon, CircleAlertIcon, CircleCheckIcon, PencilIcon, WalletIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -17,6 +17,7 @@ import { formatPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { ReservationStatusBadge } from "../../reservations/components/status-badge";
 import { ContractShare } from "../components/contract-share";
+import { DeleteContractButton } from "../components/delete-contract-button";
 import { SignButton } from "../components/sign-button";
 import { PoweredBy } from "@/components/app/powered-by";
 
@@ -104,6 +105,15 @@ export default async function ContractPage({ params }: PageProps<"/[locale]/cont
               {t("seeReservation")}
             </Link>
           </Button>
+          {r.status === "reserved" || r.status === "on_rental" ? (
+            <Button variant="outline" size="lg" asChild>
+              <Link href={`/reservations/${r.id}/edit`} data-testid="edit-contract">
+                <PencilIcon aria-hidden />
+                {t("edit")}
+              </Link>
+            </Button>
+          ) : null}
+          <DeleteContractButton id={r.id} contract={r.contract_number} />
         </div>
         <ContractShare
           id={r.id}
@@ -181,6 +191,7 @@ export default async function ContractPage({ params }: PageProps<"/[locale]/cont
             <Section title={t("sections.price")}>
               <Item label={t("fields.days")}><Ltr>{totals.days} × {formatMoney(r.daily_price)}</Ltr></Item>
               {r.delivery ? <Item label={t("fields.deliveryFee")}><Ltr>{formatMoney(r.delivery_fee)}</Ltr></Item> : null}
+              {Number(r.price_adjustment) !== 0 ? <Item label={t("fields.adjustment")}><Ltr>{formatMoney(r.price_adjustment)}</Ltr></Item> : null}
               {Number(r.late_fee) > 0 ? <Item label={t("fields.lateFee")}><Ltr>{formatMoney(r.late_fee)}</Ltr></Item> : null}
               {Number(r.damage_fee) > 0 ? <Item label={t("fields.damageFee")}><Ltr>{formatMoney(r.damage_fee)}</Ltr>{r.damage_note ? <span className="block text-xs font-normal text-muted-foreground">{r.damage_note}</span> : null}</Item> : null}
               <Item label={t("fields.total")}><span className="text-base font-bold"><Ltr>{formatMoney(totals.total)}</Ltr></span></Item>

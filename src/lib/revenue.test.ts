@@ -23,6 +23,12 @@ describe("revenueBetween", () => {
     ];
     expect(revenueBetween(res, "2026-11-01", "2026-11-30")).toBe(2 * 300 + 150);
   });
+  it("late fee and prolongation price go on the last charged day", () => {
+    // 30/11 → 03/12 (3 days), late hours 120, remise -200 on the last day (02/12)
+    const res = [{ ...r, delivery_fee: 0, start_at: "2026-11-30T10:00:00Z", end_at: "2026-12-03T10:00:00Z", late_fee: 120, price_adjustment: -200 }];
+    expect(revenueBetween(res, "2026-11-01", "2026-11-30")).toBe(300);
+    expect(revenueBetween(res, "2026-12-01", "2026-12-31")).toBe(600 + 120 - 200);
+  });
   it("month bounds", () => {
     expect(monthBounds(new Date("2026-02-10T12:00:00Z"))).toEqual({ from: "2026-02-01", to: "2026-02-28" });
   });

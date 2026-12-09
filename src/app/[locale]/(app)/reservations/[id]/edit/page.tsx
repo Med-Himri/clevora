@@ -44,7 +44,7 @@ export default async function EditReservationPage({ params, searchParams }: Page
   const [data, settings] = await Promise.all([getReservation(supabase, agency.id, id), getBookingSettings(supabase, agency.id)]);
   if (!data) notFound();
   const r = data.reservation;
-  if (r.status !== "reserved") {
+  if (r.status !== "reserved" && r.status !== "on_rental") {
     return (
       <>
         <PageHeader title={t("editTitle")} />
@@ -89,6 +89,11 @@ export default async function EditReservationPage({ params, searchParams }: Page
   return (
     <>
       <PageHeader title={`${t("editTitle")} · ${r.contract_number}`} />
+      {r.status === "on_rental" ? (
+        <Alert variant="info" className="mb-4" data-testid="edit-on-rental">
+          {t("editOnRental")}
+        </Alert>
+      ) : null}
       <ReservationWizard initialStep={step} reservationId={r.id} initial={initial} initialCar={car} contractPlaceholder={r.contract_number} settings={settings} />
     </>
   );

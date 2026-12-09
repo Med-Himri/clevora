@@ -42,7 +42,7 @@ test("cars: tick several, delete; cars with history are kept and can be marked s
   await expect(page.getByRole("checkbox")).toHaveCount(0);
 });
 
-test("reservations: delete only those never started, cancel several at once; staff can cancel but not delete", async ({ page }) => {
+test("reservations: admins delete any contract (even paid), cancel several at once; staff can cancel but not delete", async ({ page }) => {
   const agency = await createTestAgency();
   const staff = await addMember(agency.agencyId, "staff");
   const car = await addVehicle(agency.agencyId, { plate: `Y${uid().slice(-5).toUpperCase()}-A-6`, brand_model: "Renault Clio" });
@@ -69,15 +69,17 @@ test("reservations: delete only those never started, cancel several at once; sta
   await tick(page, /Client Payé/);
   await page.getByTestId("selection-bar").getByRole("button", { name: "Supprimer" }).click();
   await page.getByTestId("bulk-confirm").click();
-  await expect(page.getByText("1 réservation supprimée.")).toBeVisible();
-  await expect(page.getByText(/1 réservation gardée : contrat signé, location commencée ou argent reçu/)).toBeVisible();
+  await expect(page.getByText("2 réservations supprimées.")).toBeVisible();
+  const { data: payments } = await sb.from("reservation_payments").select("id").eq("reservation_id", paid);
+  expect(payments).toEqual([]);
 
-  // Staff: cancel the two others in one go
+  // Staff: cancel the other one (no delete for staff)
+  const another = await book("Client Encore", 40, 0);
   await page.context().clearCookies();
   await login(page, staff.email, staff.password);
   await page.goto("/reservations");
-  await tick(page, /Client Payé/);
   await tick(page, /Client Plus Tard/);
+  await tick(page, /Client Encore/);
   const bar = page.getByTestId("selection-bar");
   await expect(bar.getByRole("button", { name: "Supprimer" })).toHaveCount(0);
   await bar.getByRole("button", { name: "Annuler" }).click();
@@ -87,9 +89,9 @@ test("reservations: delete only those never started, cancel several at once; sta
   await page.getByTestId("bulk-confirm").click();
   await expect(page.getByText("2 réservations annulées.")).toBeVisible();
 
-  const { data } = await sb.from("reservations").select("id, status").in("id", [dup, paid, later]).order("start_at");
+  const { data } = await sb.from("reservations").select("id, status").in("id", [dup, paid, later, another]).order("start_at");
   expect(data).toEqual([
-    { id: paid, status: "cancelled" },
     { id: later, status: "cancelled" },
+    { id: another, status: "cancelled" },
   ]);
 });

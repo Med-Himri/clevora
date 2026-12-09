@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { rentalDays } from "@/lib/revenue";
 import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result";
 import { dbErrorKey, requireActionContext } from "@/lib/auth/action";
 import { casablancaToIso } from "@/lib/format";
 import type { Database } from "@/types/database";
+import type { ServerSupabase } from "@/lib/supabase/server";
 import {
   cancelSchema,
   driverSchema,
@@ -242,16 +244,32 @@ export async function cancelReservationAction(id: string, reason: string): Promi
   return updateReservation(id, { status: "cancelled", cancelled_at: new Date().toISOString(), cancel_reason: parsed.data.reason }, ["reserved"]);
 }
 
-/** New end date; availability is checked again (and the database refuses double booking). */
-export async function extendReservationAction(id: string, endDate: string, endTime: string): Promise<ActionResult> {
+const extendPricingSchema = z.object({
+  mode: z.enum(["same", "price", "discount"]),
+  value: z.number().min(0).max(10_000_000),
+});
+
+/**
+ * New end date; availability is checked again (and the database refuses double booking).
+ * pricing: the extra days at the same price, at another price per day, or with a remise
+ * (stored as price_adjustment, added to the total).
+ */
+export async function extendReservationAction(
+  id: string,
+  endDate: string,
+  endTime: string,
+  pricing: { mode: "same" | "price" | "discount"; value: number } = { mode: "same", value: 0 },
+): Promise<ActionResult> {
   const parsed = extendSchema.safeParse({ end_date: endDate, end_time: endTime });
   if (!parsed.success) return fail("invalidForm", zodFieldErrors(parsed.error.issues));
+  const price = extendPricingSchema.safeParse(pricing);
+  if (!price.success) return fail("invalidForm");
   if (!z.uuid().safeParse(id).success) return fail("forbidden");
   const guard = await requireActionContext();
   if (!guard.ok) return guard;
   const { data: r } = await guard.ctx.supabase
     .from("reservations")
-    .select("start_at, end_at, extended_days, status")
+    .select("start_at, end_at, extended_days, status, daily_price, price_adjustment")
     .eq("id", id)
     .eq("agency_id", guard.ctx.agency.id)
     .maybeSingle();
@@ -259,7 +277,13 @@ export async function extendReservationAction(id: string, endDate: string, endTi
   const newEnd = casablancaToIso(parsed.data.end_date, parsed.data.end_time);
   if (newEnd <= r.end_at) return fail("invalidForm", { end_date: "extendAfterEnd" });
   const added = Math.max(0, Math.ceil((Date.parse(newEnd) - Date.parse(r.end_at)) / 86_400_000 - 1e-9));
-  return updateReservation(id, { end_at: newEnd, extended_days: (r.extended_days ?? 0) + added });
+  // Days charged more (same rule as the totals: each started 24 h)
+  const charged = rentalDays(r.start_at, newEnd) - rentalDays(r.start_at, r.end_at);
+  const daily = Number(r.daily_price);
+  const delta =
+    price.data.mode === "price" ? charged * (price.data.value - daily) : price.data.mode === "discount" ? -Math.min(price.data.value, charged * daily) : 0;
+  const adjustment = Math.round((Number(r.price_adjustment ?? 0) + delta) * 100) / 100;
+  return updateReservation(id, { end_at: newEnd, extended_days: (r.extended_days ?? 0) + added, price_adjustment: adjustment });
 }
 
 export async function returnReservationAction(id: string, input: ReturnInput): Promise<ActionResult> {
@@ -359,9 +383,38 @@ export async function bulkCancelReservationsAction(ids: string[], reason: string
 }
 
 /**
- * Delete several reservations (admins). Only those that never started: not signed,
- * no money received (the database checks it too). The others are skipped.
+ * Delete a contract (admins only), whatever its state: signed, started, returned,
+ * with payments. Everything linked goes with it; the Journal d'activité keeps a trace.
  */
+export async function deleteReservationAction(id: string): Promise<ActionResult> {
+  if (!z.uuid().safeParse(id).success) return fail("forbidden");
+  const guard = await requireActionContext({ roles: ["admin"] });
+  if (!guard.ok) return guard;
+  const { supabase, agency } = guard.ctx;
+  const r = await deleteOne(supabase, agency.id, id);
+  if (!r.ok) return r;
+  if (!r.data) return fail("notFound");
+  refresh();
+  revalidatePath("/[locale]/fleet", "page");
+  revalidatePath("/[locale]/statistics", "page");
+  return ok();
+}
+
+/** Delete one contract and its inspection photos (the rows go by cascade). true = deleted. */
+async function deleteOne(supabase: ServerSupabase, agencyId: string, id: string): Promise<ActionResult<boolean>> {
+  const { data: inspections } = await supabase.from("inspections").select("id").eq("agency_id", agencyId).eq("reservation_id", id);
+  const { data, error } = await supabase.from("reservations").delete().eq("id", id).eq("agency_id", agencyId).select("id");
+  if (error) return reservationError(error);
+  if (!data?.length) return ok(false);
+  for (const i of inspections ?? []) {
+    const dir = `${agencyId}/inspections/${i.id}`;
+    const { data: files } = await supabase.storage.from("agency-docs").list(dir, { limit: 1000 });
+    if (files?.length) await supabase.storage.from("agency-docs").remove(files.map((f) => `${dir}/${f.name}`));
+  }
+  return ok(true);
+}
+
+/** Delete several contracts (admins), whatever their state. */
 export async function bulkDeleteReservationsAction(ids: string[]): Promise<ActionResult<BulkReservationResult>> {
   const parsedIds = bulkIds.safeParse(ids);
   if (!parsedIds.success) return fail("invalidForm");
@@ -370,9 +423,9 @@ export async function bulkDeleteReservationsAction(ids: string[]): Promise<Actio
   const { supabase, agency } = guard.ctx;
   let done = 0;
   for (const id of parsedIds.data) {
-    const { data, error } = await supabase.from("reservations").delete().eq("id", id).eq("agency_id", agency.id).select("id");
-    if (error && error.hint !== "reservation_not_deletable") return reservationError(error);
-    if (data?.length) done++;
+    const r = await deleteOne(supabase, agency.id, id);
+    if (!r.ok) return r;
+    if (r.data) done++;
   }
   refresh();
   return ok({ done, skipped: parsedIds.data.length - done });
